@@ -2,13 +2,15 @@ import { cn } from '../../utils/cn';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 shadow-soft focus-visible:ring-brand-500',
+    'bg-violet-600 text-white hover:bg-violet-700 active:bg-violet-800 shadow-soft focus-visible:ring-sky-500',
+  navy:
+    'bg-indigo-800 text-white hover:bg-indigo-700 active:bg-indigo-900 shadow-card focus-visible:ring-indigo-600',
   secondary:
-    'bg-white text-slate-800 border border-surface-border hover:bg-slate-50 hover:border-slate-300 shadow-card focus-visible:ring-slate-400',
+    'bg-white text-indigo-800 border border-surface-border hover:bg-indigo-50/60 hover:border-indigo-200 shadow-card focus-visible:ring-indigo-400',
   subtle:
-    'bg-brand-50 text-brand-700 hover:bg-brand-100 focus-visible:ring-brand-500',
+    'bg-violet-50 text-violet-800 border border-violet-200/60 hover:bg-violet-100 focus-visible:ring-sky-500',
   ghost:
-    'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-slate-400',
+    'bg-transparent text-indigo-700 hover:bg-indigo-50 hover:text-charcoal focus-visible:ring-indigo-300',
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 shadow-card focus-visible:ring-rose-500',
 };
@@ -35,8 +37,8 @@ export default function Button({
       type={type}
       className={cn(
         'inline-flex items-center justify-center font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap',
-        VARIANT_CLASSES[variant],
-        SIZE_CLASSES[size],
+        VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
+        SIZE_CLASSES[size] || SIZE_CLASSES.md,
         className
       )}
       {...props}

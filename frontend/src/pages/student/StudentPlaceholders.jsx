@@ -20,7 +20,7 @@ import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { Input, Select } from '../../components/common/FormField';
 import { useAuth } from '../../context/AuthContext';
-import { INTEREST_OPTIONS } from '../../utils/constants';
+import { INTEREST_OPTIONS, YEARS_OF_STUDY } from '../../utils/constants';
 import { cn } from '../../utils/cn';
 
 export function OpportunityDetailsPage() {
@@ -138,6 +138,7 @@ export function StudentProfilePage() {
     college: '',
     course: '',
     branch: '',
+    currentYearOfStudy: '',
     graduationYear: '',
     interests: [],
   });
@@ -151,6 +152,7 @@ export function StudentProfilePage() {
         college: user.college || '',
         course: user.course || '',
         branch: user.branch || '',
+        currentYearOfStudy: user.currentYearOfStudy || '',
         graduationYear: user.graduationYear ? String(user.graduationYear) : '',
         interests: Array.isArray(user.interests) ? user.interests : [],
       });
@@ -176,6 +178,7 @@ export function StudentProfilePage() {
       college: formData.college.trim(),
       course: formData.course.trim(),
       branch: formData.branch.trim(),
+      currentYearOfStudy: formData.currentYearOfStudy,
       graduationYear: formData.graduationYear ? Number(formData.graduationYear) : null,
       interests: formData.interests,
     });
@@ -252,7 +255,7 @@ export function StudentProfilePage() {
             placeholder="e.g. National Institute of Technology"
           />
 
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <Input
               label="Course"
               name="course"
@@ -268,10 +271,21 @@ export function StudentProfilePage() {
               onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
               placeholder="e.g. Computer Science"
             />
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Select
+              label="Current Year of Study"
+              name="currentYearOfStudy"
+              placeholder="Select current year"
+              options={YEARS_OF_STUDY}
+              value={formData.currentYearOfStudy}
+              onChange={(e) => setFormData({ ...formData, currentYearOfStudy: e.target.value })}
+            />
             <Select
               label="Graduation Year"
               name="graduationYear"
-              placeholder="Select year"
+              placeholder="Select graduation year"
               options={GRADUATION_YEARS}
               value={formData.graduationYear}
               onChange={(e) => setFormData({ ...formData, graduationYear: e.target.value })}

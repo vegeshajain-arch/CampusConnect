@@ -27,6 +27,7 @@ import EventFormPage from '../pages/admin/EventFormPage';
 import EventRegistrationsPage from '../pages/admin/EventRegistrationsPage';
 import ManageAnnouncementsPage from '../pages/admin/ManageAnnouncementsPage';
 import AnnouncementFormPage from '../pages/admin/AnnouncementFormPage';
+import ManageStudentsPage from '../pages/admin/ManageStudentsPage';
 import DataSourceStatusPage from '../pages/admin/DataSourceStatusPage';
 
 export default function AppRoutes() {
@@ -81,6 +82,7 @@ export default function AppRoutes() {
         <Route path="announcements" element={<ManageAnnouncementsPage />} />
         <Route path="announcements/new" element={<AnnouncementFormPage />} />
         <Route path="announcements/:id/edit" element={<AnnouncementFormPage />} />
+        <Route path="students" element={<ManageStudentsPage />} />
         <Route path="data-sources" element={<DataSourceStatusPage />} />
       </Route>
 

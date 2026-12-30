@@ -252,6 +252,8 @@ export const updateOpportunity = asyncHandler(async (req, res) => {
   Object.assign(existing, {
     ...data,
     lastVerifiedAt: data.lastVerifiedAt || new Date(),
+    // Protect admin customizations from being overwritten by Brabble re-sync
+    isManuallyEdited: existing.externalId ? true : existing.isManuallyEdited,
   });
 
   await existing.save();
@@ -294,6 +296,9 @@ export const updateOpportunityStatus = asyncHandler(async (req, res) => {
 
   opportunity.status = nextStatus;
   opportunity.lastVerifiedAt = new Date();
+  if (opportunity.externalId) {
+    opportunity.isManuallyEdited = true;
+  }
   await opportunity.save();
 
   res.status(200).json({
@@ -351,6 +356,7 @@ export const getStudentDashboardData = asyncHandler(async (req, res) => {
     registeredEventsCount,
     upcomingEvents,
     latestAnnouncements,
+    campusWorkshopsCount,
   ] = await Promise.all([
     Opportunity.countDocuments(activeFilter),
     Bookmark.find({ user: req.user._id }).select('opportunity').lean(),
@@ -364,6 +370,11 @@ export const getStudentDashboardData = asyncHandler(async (req, res) => {
     EventRegistration.countDocuments({ student: req.user._id, registrationStatus: 'Registered' }),
     Event.find({ status: 'Upcoming' }).sort({ eventDate: 1 }).limit(3).lean(),
     Announcement.find({ expiryDate: { $gte: now } }).sort({ createdAt: -1 }).limit(4).lean(),
+    Event.countDocuments({
+      category: 'Workshop',
+      status: 'Upcoming',
+      registrationDeadline: { $gte: now },
+    }),
   ]);
 
   const validBookmarkIds = studentBookmarks.map((b) => b.opportunity);
@@ -375,15 +386,23 @@ export const getStudentDashboardData = asyncHandler(async (req, res) => {
   const bookmarkedSet = new Set(validBookmarkIds.map((id) => id.toString()));
 
   const categoryMap = new Map(categoryAgg.map((entry) => [entry._id, entry.count]));
-  const categories = OPPORTUNITY_CATEGORIES.map((category) => ({
-    category,
-    count: categoryMap.get(category) || 0,
-  }));
+  const categories = OPPORTUNITY_CATEGORIES.map((category) => {
+    const opportunityCount = categoryMap.get(category) || 0;
+    const workshopExtra = category === 'Workshops' ? campusWorkshopsCount : 0;
+    return {
+      category,
+      count: opportunityCount + workshopExtra,
+      opportunityCount,
+      campusEventCount: workshopExtra,
+    };
+  });
 
   res.status(200).json({
     success: true,
     stats: {
       activeOpportunities: activeOpportunitiesCount,
+      campusWorkshopsCount,
+      totalDiscoverable: activeOpportunitiesCount + campusWorkshopsCount,
       bookmarkedCount: existingBookmarkedOpportunities,
       upcomingEvents: upcomingEventsCount,
       registeredEvents: registeredEventsCount,

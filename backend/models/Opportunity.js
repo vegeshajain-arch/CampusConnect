@@ -111,6 +111,10 @@ const opportunitySchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    isManuallyEdited: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

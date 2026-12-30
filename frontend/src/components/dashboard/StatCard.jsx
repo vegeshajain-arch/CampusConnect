@@ -9,18 +9,36 @@ export default function StatCard({
   className,
 }) {
   const toneStyles = {
-    brand: 'bg-brand-50 text-brand-600 border-brand-100',
-    violet: 'bg-violet-50 text-violet-600 border-violet-100',
-    emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    sky: 'bg-sky-50 text-sky-600 border-sky-100',
-    amber: 'bg-amber-50 text-amber-600 border-amber-100',
+    brand: 'bg-violet-50 text-violet-700 border-violet-200/60',
+    navy: 'bg-indigo-50 text-indigo-800 border-indigo-200/60',
+    violet: 'bg-indigo-50 text-indigo-800 border-indigo-200/60',
+    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+    sky: 'bg-sky-50 text-sky-700 border-sky-200/60',
+    amber: 'bg-amber-50 text-amber-700 border-amber-200/60',
+  };
+
+  const accentBorder = {
+    brand: 'border-t-sky-500',
+    navy: 'border-t-indigo-800',
+    violet: 'border-t-indigo-700',
+    emerald: 'border-t-emerald-500',
+    sky: 'border-t-sky-500',
+    amber: 'border-t-amber-500',
   };
 
   return (
-    <div className={cn('cc-card p-5 flex items-start justify-between gap-4', className)}>
+    <div
+      className={cn(
+        'cc-card border-t-[3px] p-5 flex items-start justify-between gap-4',
+        accentBorder[tone] || accentBorder.brand,
+        className
+      )}
+    >
       <div className="min-w-0">
-        <p className="text-xs font-medium text-slate-500 truncate">{label}</p>
-        <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">
+          {label}
+        </p>
+        <p className="mt-2 font-display text-2xl sm:text-[26px] font-bold tracking-tight text-charcoal tabular-nums">
           {value}
         </p>
         {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}

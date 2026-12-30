@@ -155,6 +155,7 @@ export default function EventRegistrationsPage() {
                   <tr className="border-b border-surface-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-4">Student</th>
                     <th className="py-3.5 px-4">College / Branch</th>
+                    <th className="py-3.5 px-4">Year of Study</th>
                     <th className="py-3.5 px-4">Grad Year</th>
                     <th className="py-3.5 px-4">Registered On</th>
                     <th className="py-3.5 px-4">Status</th>
@@ -172,6 +173,13 @@ export default function EventRegistrationsPage() {
                       <td className="py-3.5 px-4 text-xs text-slate-600">
                         {[reg.student?.college, reg.student?.branch].filter(Boolean).join(' · ') ||
                           '—'}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {reg.student?.currentYearOfStudy ? (
+                          <Badge variant="brand">{reg.student.currentYearOfStudy}</Badge>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-xs tabular-nums text-slate-600">
                         {reg.student?.graduationYear || '—'}

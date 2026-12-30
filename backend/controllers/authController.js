@@ -36,6 +36,7 @@ export const registerStudent = asyncHandler(async (req, res) => {
     course: data.course,
     branch: data.branch,
     graduationYear: data.graduationYear,
+    currentYearOfStudy: data.currentYearOfStudy,
     interests: data.interests,
   });
 

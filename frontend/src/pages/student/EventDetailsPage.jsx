@@ -161,11 +161,16 @@ export default function EventDetailsPage() {
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <Card padding="none" className="lg:col-span-8 overflow-hidden">
-          <div className="aspect-[16/7] w-full bg-surface-muted border-b border-surface-border flex items-center justify-center overflow-hidden">
+          <div className="aspect-[16/7] w-full bg-indigo-900 border-b border-surface-border flex items-center justify-center overflow-hidden">
             {event.image ? (
               <img src={event.image} alt={event.title} className="h-full w-full object-cover" />
             ) : (
-              <ImageIcon className="h-10 w-10 text-slate-300" />
+              <div className="h-full w-full campus-grid-bg flex flex-col items-center justify-center gap-2 text-indigo-100">
+                <ImageIcon className="h-10 w-10 text-sky-300/70" />
+                <span className="text-xs font-semibold uppercase tracking-widest">
+                  {event.category || 'Campus Event'}
+                </span>
+              </div>
             )}
           </div>
 

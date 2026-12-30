@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export const YEARS_OF_STUDY = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -57,6 +59,14 @@ const userSchema = new mongoose.Schema(
       min: [2020, 'Graduation year must be 2020 or later'],
       max: [2040, 'Graduation year must be 2040 or earlier'],
       default: null,
+    },
+    currentYearOfStudy: {
+      type: String,
+      enum: {
+        values: [...YEARS_OF_STUDY, ''],
+        message: 'Current year of study must be 1st Year, 2nd Year, 3rd Year, or 4th Year',
+      },
+      default: '',
     },
     interests: {
       type: [String],

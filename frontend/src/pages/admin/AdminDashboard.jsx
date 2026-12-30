@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Loader2,
   AlertCircle,
+  GraduationCap,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -222,11 +223,11 @@ export default function AdminDashboard() {
             action={
               <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-brand-600" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-indigo-800" />
                   Active
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-slate-300" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-violet-400" />
                   Expired
                 </span>
               </div>
@@ -269,7 +270,7 @@ export default function AdminDashboard() {
                     dataKey="active"
                     name="Active"
                     stackId="a"
-                    fill="#4338CA"
+                    fill="#3730A3"
                     radius={[0, 0, 0, 0]}
                     maxBarSize={38}
                   />
@@ -277,7 +278,7 @@ export default function AdminDashboard() {
                     dataKey="expired"
                     name="Expired"
                     stackId="a"
-                    fill="#CBD5E1"
+                    fill="#A78BFA"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={38}
                   />
@@ -395,6 +396,7 @@ export default function AdminDashboard() {
               { label: 'Manage Opportunities', to: '/admin/opportunities', icon: Briefcase },
               { label: 'Add Opportunity', to: '/admin/opportunities/new', icon: Plus },
               { label: 'Manage College Events', to: '/admin/events', icon: CalendarDays },
+              { label: 'Student Directory', to: '/admin/students', icon: GraduationCap },
               { label: 'Publish Announcement', to: '/admin/announcements', icon: Megaphone },
               { label: 'View Sync Logs', to: '/admin/data-sources', icon: RefreshCw },
             ].map((action) => {

@@ -54,6 +54,18 @@ const eventSchema = new mongoose.Schema(
         message: 'Event image must be a valid http:// or https:// URL',
       },
     },
+    imagePublicId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    imageMeta: {
+      format: { type: String, default: '' },
+      width: { type: Number, default: null },
+      height: { type: Number, default: null },
+      bytes: { type: Number, default: null },
+      originalName: { type: String, default: '' },
+    },
     venue: {
       type: String,
       required: [true, 'Event venue is required'],

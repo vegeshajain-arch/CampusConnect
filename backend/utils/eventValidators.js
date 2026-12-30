@@ -44,6 +44,20 @@ export const validateEventPayload = (body = {}, { isUpdate = false } = {}) => {
     }
   }
 
+  if (body.imagePublicId !== undefined) {
+    data.imagePublicId = normalizeString(body.imagePublicId).slice(0, 200);
+  }
+
+  if (body.imageMeta !== undefined && body.imageMeta && typeof body.imageMeta === 'object') {
+    data.imageMeta = {
+      format: normalizeString(body.imageMeta.format).slice(0, 20),
+      width: Number.isFinite(Number(body.imageMeta.width)) ? Number(body.imageMeta.width) : null,
+      height: Number.isFinite(Number(body.imageMeta.height)) ? Number(body.imageMeta.height) : null,
+      bytes: Number.isFinite(Number(body.imageMeta.bytes)) ? Number(body.imageMeta.bytes) : null,
+      originalName: normalizeString(body.imageMeta.originalName).slice(0, 160),
+    };
+  }
+
   if (shouldCheck('venue')) {
     const venue = normalizeString(body.venue);
     if (!venue) errors.push('Event venue is required.');

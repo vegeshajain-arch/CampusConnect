@@ -9,10 +9,17 @@ import {
   updateEvent,
   deleteEvent,
   getEventRegistrations,
+  getImageUploadStatus,
+  uploadEventImageHandler,
 } from '../controllers/eventController.js';
 import { protect, requireAdmin, requireStudent } from '../middleware/authMiddleware.js';
+import { handleEventImageUpload } from '../middleware/uploadMiddleware.js';
 
 const router = express.Router();
+
+// Admin image upload routes (must come before /:id)
+router.get('/upload-status', protect, requireAdmin, getImageUploadStatus);
+router.post('/upload-image', protect, requireAdmin, handleEventImageUpload, uploadEventImageHandler);
 
 // Student registered events list must come before /:id
 router.get('/registered', protect, requireStudent, getRegisteredEvents);

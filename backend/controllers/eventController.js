@@ -4,6 +4,11 @@ import EventRegistration from '../models/EventRegistration.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { escapeRegex } from '../utils/opportunityValidators.js';
 import { validateEventPayload } from '../utils/eventValidators.js';
+import {
+  deleteEventImage,
+  isCloudinaryConfigured,
+  uploadEventImage,
+} from '../services/cloudinaryService.js';
 
 const enrichEvent = (doc, registeredCount = 0, studentRegistration = null) => {
   const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
@@ -372,8 +377,27 @@ export const updateEvent = asyncHandler(async (req, res) => {
     );
   }
 
+  const previousPublicId = event.imagePublicId;
+  const imageChanged = data.image !== undefined && data.image !== event.image;
+
+  // Clear metadata when image is removed
+  if (data.image === '') {
+    data.imagePublicId = '';
+    data.imageMeta = {
+      format: '',
+      width: null,
+      height: null,
+      bytes: null,
+      originalName: '',
+    };
+  }
+
   Object.assign(event, data);
   await event.save();
+
+  if (imageChanged && previousPublicId && previousPublicId !== event.imagePublicId) {
+    await deleteEventImage(previousPublicId);
+  }
 
   res.status(200).json({
     success: true,
@@ -402,11 +426,58 @@ export const deleteEvent = asyncHandler(async (req, res) => {
 
   await EventRegistration.deleteMany({ event: deleted._id });
 
+  if (deleted.imagePublicId) {
+    await deleteEventImage(deleted.imagePublicId);
+  }
+
   res.status(200).json({
     success: true,
     message: 'Event deleted successfully.',
     id: deleted._id,
   });
+});
+
+/**
+ * @desc    Check whether cloud image upload storage is configured
+ * @route   GET /api/events/upload-status
+ * @access  Admin
+ */
+export const getImageUploadStatus = asyncHandler(async (_req, res) => {
+  res.status(200).json({
+    success: true,
+    configured: isCloudinaryConfigured(),
+    provider: 'cloudinary',
+    maxSizeBytes: 5 * 1024 * 1024,
+    allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+  });
+});
+
+/**
+ * @desc    Upload an event banner image to Cloudinary (admin only)
+ * @route   POST /api/events/upload-image
+ * @access  Admin
+ */
+export const uploadEventImageHandler = asyncHandler(async (req, res) => {
+  if (!req.file || !req.file.buffer) {
+    res.status(400);
+    throw new Error('Please select an image file to upload.');
+  }
+
+  try {
+    const uploaded = await uploadEventImage(req.file.buffer, {
+      mimetype: req.file.mimetype,
+      originalname: req.file.originalname,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Image uploaded successfully.',
+      ...uploaded,
+    });
+  } catch (error) {
+    res.status(error.statusCode || 500);
+    throw error;
+  }
 });
 
 /**
@@ -429,7 +500,7 @@ export const getEventRegistrations = asyncHandler(async (req, res) => {
 
   const registrations = await EventRegistration.find({ event: event._id })
     .sort({ registeredAt: -1 })
-    .populate('student', 'name email college course branch graduationYear')
+    .populate('student', 'name email college course branch graduationYear currentYearOfStudy')
     .lean();
 
   const activeCount = registrations.filter((r) => r.registrationStatus === 'Registered').length;

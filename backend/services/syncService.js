@@ -92,19 +92,29 @@ export const runProviderSync = async (
         });
 
         if (existing) {
-          existing.title = data.title;
-          existing.organisation = data.organisation;
-          existing.description = data.description;
-          existing.category = data.category;
-          existing.location = data.location;
-          existing.mode = data.mode;
-          existing.stipendOrPrize = data.stipendOrPrize;
-          existing.deadline = data.deadline;
-          existing.applicationUrl = data.applicationUrl;
-          existing.status = data.status;
-          existing.lastVerifiedAt = new Date();
-          await existing.save();
-          updatedCount += 1;
+          // Preserve admin-customized external opportunities during re-sync
+          if (existing.isManuallyEdited) {
+            existing.lastVerifiedAt = new Date();
+            if (existing.deadline && existing.deadline.getTime() < Date.now()) {
+              existing.status = 'Expired';
+            }
+            await existing.save();
+            skippedDuplicates += 1;
+          } else {
+            existing.title = data.title;
+            existing.organisation = data.organisation;
+            existing.description = data.description;
+            existing.category = data.category;
+            existing.location = data.location;
+            existing.mode = data.mode;
+            existing.stipendOrPrize = data.stipendOrPrize;
+            existing.deadline = data.deadline;
+            existing.applicationUrl = data.applicationUrl;
+            existing.status = data.status;
+            existing.lastVerifiedAt = new Date();
+            await existing.save();
+            updatedCount += 1;
+          }
         } else {
           await Opportunity.create({
             ...data,

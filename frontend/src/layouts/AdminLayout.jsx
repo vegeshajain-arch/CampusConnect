@@ -7,6 +7,7 @@ import {
   Users,
   Megaphone,
   RefreshCw,
+  GraduationCap,
 } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
@@ -15,24 +16,25 @@ import { useAuth } from '../context/AuthContext';
 
 const ADMIN_NAV_GROUPS = [
   {
-    label: 'Overview',
+    label: 'Command',
     items: [
-      { label: 'Admin Dashboard', to: '/admin/dashboard', icon: LayoutDashboard, end: true },
+      { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard, end: true },
     ],
   },
   {
-    label: 'Management',
+    label: 'Campus Content',
     items: [
       { label: 'Opportunities', to: '/admin/opportunities', icon: Briefcase },
       { label: 'College Events', to: '/admin/events', icon: CalendarDays },
-      { label: 'Event Registrations', to: '/admin/registrations', icon: Users },
+      { label: 'Registrations', to: '/admin/registrations', icon: Users },
       { label: 'Announcements', to: '/admin/announcements', icon: Megaphone },
     ],
   },
   {
-    label: 'Integrations',
+    label: 'Directory & Sync',
     items: [
-      { label: 'Data Source Status', to: '/admin/data-sources', icon: RefreshCw },
+      { label: 'Students', to: '/admin/students', icon: GraduationCap },
+      { label: 'Data Sources', to: '/admin/data-sources', icon: RefreshCw },
     ],
   },
 ];
@@ -68,7 +70,7 @@ export default function AdminLayout() {
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar
           onMenuClick={() => setMobileOpen(true)}
-          searchPlaceholder="Search records, events, registrations..."
+          searchPlaceholder="Search campus records..."
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           notificationsTo="/admin/announcements"
@@ -77,7 +79,7 @@ export default function AdminLayout() {
           profileName={user?.name || 'Administrator'}
           profileSub="Admin Console"
           statusBadge={
-            <Badge variant="violet" dot className="hidden md:inline-flex">
+            <Badge variant="navy" dot className="hidden md:inline-flex">
               Admin Session
             </Badge>
           }

@@ -53,18 +53,19 @@ export const INTEREST_OPTIONS = [
   'Hardware & IoT',
 ];
 
+export const YEARS_OF_STUDY = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+
 export const APP_META = {
   name: 'CampusConnect',
-  tagline: 'One Platform. Every Opportunity.',
-  phase: 'Phase 1 · Foundation',
+  tagline: 'One Campus. Every Opportunity.',
 };
 
 export const CATEGORY_COLOR_MAP = {
-  Internships: { bg: 'bg-brand-50', text: 'text-brand-700', dot: 'bg-brand-600' },
+  Internships: { bg: 'bg-indigo-50', text: 'text-indigo-800', dot: 'bg-indigo-700' },
   Hackathons: { bg: 'bg-violet-50', text: 'text-violet-700', dot: 'bg-violet-600' },
-  'Coding Competitions': { bg: 'bg-sky-50', text: 'text-sky-700', dot: 'bg-sky-600' },
-  'Case Competitions': { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
-  Scholarships: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-600' },
-  Workshops: { bg: 'bg-rose-50', text: 'text-rose-700', dot: 'bg-rose-500' },
+  'Coding Competitions': { bg: 'bg-sky-50', text: 'text-sky-700', dot: 'bg-sky-500' },
+  'Case Competitions': { bg: 'bg-amber-50', text: 'text-amber-800', dot: 'bg-amber-500' },
+  Scholarships: { bg: 'bg-emerald-50', text: 'text-emerald-800', dot: 'bg-emerald-600' },
+  Workshops: { bg: 'bg-sky-50', text: 'text-sky-800', dot: 'bg-sky-600' },
   'Other Opportunities': { bg: 'bg-slate-100', text: 'text-slate-700', dot: 'bg-slate-500' },
 };

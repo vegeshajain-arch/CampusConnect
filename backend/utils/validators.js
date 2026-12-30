@@ -1,3 +1,5 @@
+import { YEARS_OF_STUDY } from '../models/User.js';
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const normalizeString = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -34,6 +36,16 @@ export const validateStudentRegistration = (body = {}) => {
     }
   }
 
+  let currentYearOfStudy = '';
+  if (body.currentYearOfStudy !== undefined && body.currentYearOfStudy !== null && body.currentYearOfStudy !== '') {
+    const yearValue = normalizeString(body.currentYearOfStudy);
+    if (!YEARS_OF_STUDY.includes(yearValue)) {
+      errors.push(`Current year of study must be one of: ${YEARS_OF_STUDY.join(', ')}.`);
+    } else {
+      currentYearOfStudy = yearValue;
+    }
+  }
+
   if (name.length < 2) {
     errors.push('Full name must be at least 2 characters.');
   }
@@ -55,6 +67,7 @@ export const validateStudentRegistration = (body = {}) => {
       course,
       branch,
       graduationYear,
+      currentYearOfStudy,
       interests,
     },
   };
@@ -130,6 +143,19 @@ export const validateProfileUpdate = (body = {}) => {
         errors.push('Graduation year must be a valid year between 2020 and 2040.');
       } else {
         updates.graduationYear = parsedYear;
+      }
+    }
+  }
+
+  if (body.currentYearOfStudy !== undefined) {
+    if (body.currentYearOfStudy === null || body.currentYearOfStudy === '') {
+      updates.currentYearOfStudy = '';
+    } else {
+      const yearValue = normalizeString(body.currentYearOfStudy);
+      if (!YEARS_OF_STUDY.includes(yearValue)) {
+        errors.push(`Current year of study must be one of: ${YEARS_OF_STUDY.join(', ')}.`);
+      } else {
+        updates.currentYearOfStudy = yearValue;
       }
     }
   }

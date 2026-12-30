@@ -42,6 +42,18 @@ export const eventService = {
     const { data } = await api.get(`/events/${id}/registrations`);
     return data;
   },
+  getUploadStatus: async () => {
+    const { data } = await api.get('/events/upload-status');
+    return data;
+  },
+  uploadImage: async (file) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    const { data } = await api.post('/events/upload-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
 };
 
 export default eventService;

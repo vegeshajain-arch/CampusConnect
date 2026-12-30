@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Compass,
-  Filter,
   Search,
   MapPin,
   Loader2,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import EmptyState from '../../components/common/EmptyState';
@@ -17,13 +17,38 @@ import Button from '../../components/common/Button';
 import OpportunityCard from '../../components/opportunities/OpportunityCard';
 import opportunityService from '../../services/opportunityService';
 import bookmarkService from '../../services/bookmarkService';
+import eventService from '../../services/eventService';
 import { getErrorMessage } from '../../services/api';
 import { OPPORTUNITY_CATEGORIES, OPPORTUNITY_MODES } from '../../utils/constants';
+import { cn } from '../../utils/cn';
 
-const PAGE_LIMIT = 9;
+const PAGE_LIMIT = 8;
+
+const mapWorkshopEventToCardItem = (event) => ({
+  _id: event._id,
+  isCampusEvent: true,
+  title: event.title,
+  organisation: event.organizer || 'Campus Organiser',
+  description: event.description,
+  category: 'Workshops',
+  location: event.venue || 'Campus',
+  mode: 'Offline',
+  deadline: event.registrationDeadline,
+  createdAt: event.createdAt,
+  image: event.image || '',
+  registeredCount: event.registeredCount || 0,
+  maxParticipants: event.maxParticipants,
+  spotsLeft: event.spotsLeft,
+  isFull: event.isFull,
+  isRegistered: event.isRegistered,
+  isRegistrationOpen: event.isRegistrationOpen,
+  status: event.deadlinePassed ? 'Expired' : 'Active',
+  isExpired: Boolean(event.deadlinePassed || event.status !== 'Upcoming'),
+  sourceName: 'Campus Event',
+});
 
 export default function OpportunityHubPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category');
 
   const [selectedCategories, setSelectedCategories] = useState(
@@ -38,6 +63,7 @@ export default function OpportunityHubPage() {
   const [page, setPage] = useState(1);
 
   const [opportunities, setOpportunities] = useState([]);
+  const [campusWorkshops, setCampusWorkshops] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
     total: 0,
@@ -50,12 +76,19 @@ export default function OpportunityHubPage() {
   const [actionMessage, setActionMessage] = useState('');
   const [bookmarkPendingId, setBookmarkPendingId] = useState(null);
 
-  const fetchOpportunities = useCallback(async () => {
+  const shouldIncludeWorkshops = useMemo(() => {
+    const categoryAllows =
+      selectedCategories.length === 0 || selectedCategories.includes('Workshops');
+    const modeAllows = selectedModes.length === 0 || selectedModes.includes('Offline');
+    return categoryAllows && modeAllows;
+  }, [selectedCategories, selectedModes]);
+
+  const fetchFeed = useCallback(async () => {
     setLoading(true);
     setError('');
 
     try {
-      const response = await opportunityService.list({
+      const oppPromise = opportunityService.list({
         page,
         limit: PAGE_LIMIT,
         search: appliedSearch,
@@ -65,9 +98,31 @@ export default function OpportunityHubPage() {
         sort: sortBy,
       });
 
-      setOpportunities(response.opportunities || []);
+      const workshopPromise =
+        shouldIncludeWorkshops && page === 1
+          ? eventService
+              .list({
+                category: 'Workshop',
+                status: 'Upcoming',
+                search: appliedSearch,
+              })
+              .catch(() => ({ events: [] }))
+          : Promise.resolve({ events: [] });
+
+      const [oppRes, eventRes] = await Promise.all([oppPromise, workshopPromise]);
+
+      const rawWorkshops = (eventRes.events || [])
+        .filter((ev) => !ev.deadlinePassed)
+        .filter((ev) => {
+          if (!appliedLocation) return true;
+          return (ev.venue || '').toLowerCase().includes(appliedLocation.toLowerCase());
+        })
+        .map(mapWorkshopEventToCardItem);
+
+      setOpportunities(oppRes.opportunities || []);
+      setCampusWorkshops(rawWorkshops);
       setPagination(
-        response.pagination || {
+        oppRes.pagination || {
           page: 1,
           total: 0,
           totalPages: 1,
@@ -80,14 +135,56 @@ export default function OpportunityHubPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, appliedSearch, appliedLocation, selectedCategories, selectedModes, sortBy]);
+  }, [
+    page,
+    appliedSearch,
+    appliedLocation,
+    selectedCategories,
+    selectedModes,
+    sortBy,
+    shouldIncludeWorkshops,
+  ]);
 
   useEffect(() => {
-    fetchOpportunities();
-  }, [fetchOpportunities]);
+    fetchFeed();
+  }, [fetchFeed]);
 
-  const toggleItem = (list, setList, value) => {
-    setList(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
+  // Unified presentation merging campus workshops with MongoDB opportunities
+  const unifiedItems = useMemo(() => {
+    const merged = [...(page === 1 ? campusWorkshops : []), ...opportunities];
+    merged.sort((a, b) => {
+      if (sortBy === 'deadline') {
+        return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+    return merged;
+  }, [campusWorkshops, opportunities, page, sortBy]);
+
+  const totalVisibleCount = pagination.total + campusWorkshops.length;
+
+  const selectCategoryChip = (category) => {
+    if (!category) {
+      setSelectedCategories([]);
+      setSearchParams({});
+    } else {
+      setSelectedCategories((prev) => {
+        const next = prev.includes(category) ? prev.filter((c) => c !== category) : [category];
+        if (next.length === 1) {
+          setSearchParams({ category: next[0] });
+        } else {
+          setSearchParams({});
+        }
+        return next;
+      });
+    }
+    setPage(1);
+  };
+
+  const toggleMode = (mode) => {
+    setSelectedModes((prev) =>
+      prev.includes(mode) ? prev.filter((m) => m !== mode) : [...prev, mode]
+    );
     setPage(1);
   };
 
@@ -106,10 +203,12 @@ export default function OpportunityHubPage() {
     setLocationInput('');
     setAppliedSearch('');
     setAppliedLocation('');
+    setSearchParams({});
     setPage(1);
   };
 
   const handleToggleBookmark = async (opportunity) => {
+    if (opportunity.isCampusEvent) return;
     setBookmarkPendingId(opportunity._id);
     setActionMessage('');
 
@@ -146,220 +245,235 @@ export default function OpportunityHubPage() {
     <div className="space-y-6">
       <PageHeader
         title="Opportunity Hub"
-        subtitle="Discover active internships, hackathons, coding contests, case competitions, scholarships, and workshops."
+        subtitle="Explore internships, scholarships, hackathons, competitions, and campus workshops in one feed."
         badge={
           <Badge variant="brand" dot>
-            {loading ? 'Loading...' : `${pagination.total} Active`}
+            {loading ? 'Loading...' : `${totalVisibleCount} Open`}
           </Badge>
         }
       />
 
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        {/* Filter Sidebar */}
-        <aside className="lg:col-span-3 cc-card p-5 space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <Filter className="h-4 w-4 text-brand-600" />
-              Filters
-            </h2>
+      {/* Unified Search + Location + Mode Bar */}
+      <div className="cc-card p-3 sm:p-4 space-y-4">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5"
+        >
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
+              placeholder="Search internships, workshops, hackathons, or organisations..."
+              className="cc-input pl-10"
+            />
+          </div>
+          <div className="relative md:w-52">
+            <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={locationInput}
+              onChange={(e) => setLocationInput(e.target.value)}
+              placeholder="Location / Venue"
+              className="cc-input pl-10"
+            />
+          </div>
+          <Button type="submit" variant="navy" size="md">
+            Search Hub
+          </Button>
+        </form>
+
+        {/* Horizontal Category Chip Ribbon */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => selectCategoryChip(null)}
+            className={cn(
+              'rounded-full px-3.5 py-1.5 text-xs font-semibold border whitespace-nowrap transition-all',
+              selectedCategories.length === 0
+                ? 'bg-indigo-900 text-white border-indigo-900'
+                : 'bg-surface-canvas text-slate-700 border-surface-border hover:border-sky-400 hover:bg-white'
+            )}
+          >
+            All Categories
+          </button>
+          {OPPORTUNITY_CATEGORIES.map((category) => {
+            const active = selectedCategories.includes(category);
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => selectCategoryChip(category)}
+                className={cn(
+                  'rounded-full px-3.5 py-1.5 text-xs font-semibold border whitespace-nowrap transition-all',
+                  active
+                    ? 'bg-violet-600 text-white border-violet-600 shadow-soft'
+                    : 'bg-surface-canvas text-slate-700 border-surface-border hover:border-sky-400 hover:bg-white'
+                )}
+              >
+                {category}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mode Filters & Sort Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-surface-border">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 mr-1">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Mode:
+            </span>
+            {OPPORTUNITY_MODES.map((mode) => {
+              const active = selectedModes.includes(mode);
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => toggleMode(mode)}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold border transition-colors',
+                    active
+                      ? 'bg-indigo-50 border-indigo-300 text-charcoal'
+                      : 'bg-white border-surface-border text-slate-600 hover:text-charcoal'
+                  )}
+                >
+                  {mode}
+                </button>
+              );
+            })}
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+                className="ml-2 text-xs font-semibold text-violet-700 hover:text-violet-800 underline underline-offset-2"
               >
-                Reset
+                Reset all
               </button>
             )}
           </div>
 
-          <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-slate-700">Category</p>
-            <div className="space-y-2">
-              {OPPORTUNITY_CATEGORIES.map((category) => (
-                <label
-                  key={category}
-                  className="flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer hover:text-slate-900"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes(category)}
-                    onChange={() =>
-                      toggleItem(selectedCategories, setSelectedCategories, category)
-                    }
-                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                  />
-                  <span className="truncate">{category}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2.5 pt-4 border-t border-surface-border">
-            <p className="text-xs font-semibold text-slate-700">Mode</p>
-            <div className="space-y-2">
-              {OPPORTUNITY_MODES.map((mode) => (
-                <label
-                  key={mode}
-                  className="flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer hover:text-slate-900"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedModes.includes(mode)}
-                    onChange={() => toggleItem(selectedModes, setSelectedModes, mode)}
-                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                  />
-                  <span>{mode}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </aside>
-
-        {/* Search Bar & Results Area */}
-        <div className="lg:col-span-9 space-y-5">
-          <form
-            onSubmit={handleSearchSubmit}
-            className="cc-card p-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
-          >
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={queryInput}
-                onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Search by title or organisation..."
-                className="w-full h-10 pl-10 pr-3 rounded-xl text-sm bg-transparent focus:outline-none text-slate-900 placeholder:text-slate-400"
-              />
-            </div>
-            <div className="hidden sm:block h-6 w-px bg-surface-border" />
-            <div className="relative sm:w-48">
-              <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={locationInput}
-                onChange={(e) => setLocationInput(e.target.value)}
-                placeholder="Location"
-                className="w-full h-10 pl-10 pr-3 rounded-xl text-sm bg-transparent focus:outline-none text-slate-900 placeholder:text-slate-400"
-              />
-            </div>
-            <Button type="submit" size="md">
-              Search
-            </Button>
-          </form>
-
-          {/* Sort & result count bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-medium text-slate-500">
-              {loading
-                ? 'Searching active opportunities...'
-                : `Showing ${opportunities.length} of ${pagination.total} active opportunities`}
-            </p>
-            <div className="flex items-center gap-2">
-              <label htmlFor="sortOpportunities" className="text-xs font-medium text-slate-500">
-                Sort by:
-              </label>
-              <select
-                id="sortOpportunities"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
-                  setPage(1);
-                }}
-                className="rounded-lg border border-surface-border bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
-              >
-                <option value="newest">Newest Added</option>
-                <option value="deadline">Upcoming Deadline</option>
-              </select>
-            </div>
-          </div>
-
-          {actionMessage && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 flex items-center gap-2.5 text-xs text-rose-800"
+          <div className="flex items-center gap-2">
+            <label htmlFor="sortOpportunities" className="text-xs font-medium text-slate-500">
+              Sort:
+            </label>
+            <select
+              id="sortOpportunities"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-surface-border bg-white px-3 py-1.5 text-xs font-semibold text-indigo-800 focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-sky-500/15"
             >
-              <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
-              <span>{actionMessage}</span>
-            </div>
-          )}
+              <option value="newest">Newest Added</option>
+              <option value="deadline">Upcoming Deadline</option>
+            </select>
+          </div>
+        </div>
+      </div>
 
-          {loading ? (
-            <div className="cc-card py-16 flex flex-col items-center justify-center gap-3">
-              <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
-              <p className="text-sm text-slate-500">Loading opportunities...</p>
-            </div>
-          ) : error ? (
-            <div
-              role="alert"
-              className="cc-card p-8 flex flex-col items-center justify-center text-center gap-3 border-rose-200"
-            >
-              <AlertCircle className="h-6 w-6 text-rose-600" />
-              <p className="text-sm font-semibold text-slate-900">Could not load opportunities</p>
-              <p className="text-xs text-slate-500 max-w-sm">{error}</p>
-              <Button variant="secondary" size="sm" onClick={fetchOpportunities}>
-                Try Again
-              </Button>
-            </div>
-          ) : opportunities.length === 0 ? (
-            <EmptyState
-              icon={Compass}
-              title={
-                hasActiveFilters
-                  ? 'No matching active opportunities found'
-                  : 'No active opportunities available yet'
-              }
-              description={
-                hasActiveFilters
-                  ? 'Try clearing your search term or selecting broader category and mode filters.'
-                  : 'Administrators have not published any active opportunities yet. Check back soon!'
-              }
-              actionLabel={hasActiveFilters ? 'Reset Filters' : undefined}
-              onAction={hasActiveFilters ? resetFilters : undefined}
-            />
-          ) : (
-            <div className="space-y-4">
-              {opportunities.map((opportunity) => (
-                <OpportunityCard
-                  key={opportunity._id}
-                  opportunity={opportunity}
-                  onToggleBookmark={handleToggleBookmark}
-                  bookmarkLoading={bookmarkPendingId === opportunity._id}
-                />
-              ))}
+      {/* Results Count */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>
+          {loading
+            ? 'Loading active opportunities and campus workshops...'
+            : `Showing ${unifiedItems.length} result${unifiedItems.length === 1 ? '' : 's'}${
+                campusWorkshops.length > 0
+                  ? ` (includes ${campusWorkshops.length} campus workshop${
+                      campusWorkshops.length === 1 ? '' : 's'
+                    })`
+                  : ''
+              }`}
+        </span>
+      </div>
 
-              {/* Pagination */}
-              {pagination.totalPages > 1 && (
-                <div className="pt-3 flex items-center justify-between gap-4">
-                  <p className="text-xs text-slate-500 tabular-nums">
-                    Page {pagination.page} of {pagination.totalPages}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={!pagination.hasPrevPage}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      icon={ChevronLeft}
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={!pagination.hasNextPage}
-                      onClick={() => setPage((p) => p + 1)}
-                      iconRight={ChevronRight}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
-              )}
+      {actionMessage && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 flex items-center gap-2.5 text-xs text-rose-800"
+        >
+          <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+          <span>{actionMessage}</span>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="cc-card py-20 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-violet-600" />
+          <p className="text-sm text-slate-500">Loading Opportunity Hub...</p>
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="cc-card p-8 flex flex-col items-center justify-center text-center gap-3 border-rose-200"
+        >
+          <AlertCircle className="h-6 w-6 text-rose-600" />
+          <p className="text-sm font-semibold text-charcoal">Could not load opportunities</p>
+          <p className="text-xs text-slate-500 max-w-sm">{error}</p>
+          <Button variant="secondary" size="sm" onClick={fetchFeed}>
+            Try Again
+          </Button>
+        </div>
+      ) : unifiedItems.length === 0 ? (
+        <EmptyState
+          icon={Compass}
+          title={
+            hasActiveFilters
+              ? 'No matching opportunities found'
+              : 'No active opportunities available yet'
+          }
+          description={
+            hasActiveFilters
+              ? 'Try clearing your search or selecting a different category or mode filter.'
+              : 'Admin-curated opportunities, campus workshops, and synced competitions will appear here.'
+          }
+          actionLabel={hasActiveFilters ? 'Reset Filters' : undefined}
+          onAction={hasActiveFilters ? resetFilters : undefined}
+        />
+      ) : (
+        <div className="space-y-6">
+          <div className="grid md:grid-cols-2 gap-5">
+            {unifiedItems.map((item) => (
+              <OpportunityCard
+                key={`${item.isCampusEvent ? 'evt' : 'opp'}-${item._id}`}
+                opportunity={item}
+                onToggleBookmark={handleToggleBookmark}
+                bookmarkLoading={bookmarkPendingId === item._id}
+              />
+            ))}
+          </div>
+
+          {pagination.totalPages > 1 && (
+            <div className="pt-2 flex items-center justify-between gap-4">
+              <p className="text-xs text-slate-500 tabular-nums">
+                Page {pagination.page} of {pagination.totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={!pagination.hasPrevPage}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  icon={ChevronLeft}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={!pagination.hasNextPage}
+                  onClick={() => setPage((p) => p + 1)}
+                  iconRight={ChevronRight}
+                >
+                  Next
+                </Button>
+              </div>
             </div>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

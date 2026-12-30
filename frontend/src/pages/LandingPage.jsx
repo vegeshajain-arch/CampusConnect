@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trophy,
-  Users,
   Wrench,
 } from 'lucide-react';
 import Button from '../components/common/Button';
@@ -24,85 +23,85 @@ import Badge from '../components/common/Badge';
 const CATEGORIES = [
   {
     name: 'Internships',
-    description: 'Curated engineering, design, research, and business internships across industries.',
+    description: 'Engineering, design, research, and management internships curated by faculty and admins.',
     icon: Briefcase,
-    tone: 'bg-brand-50 text-brand-700 border-brand-100',
-  },
-  {
-    name: 'Hackathons',
-    description: 'Student and open hackathons synced from supported providers and campus organisers.',
-    icon: Sparkles,
-    tone: 'bg-violet-50 text-violet-700 border-violet-100',
-  },
-  {
-    name: 'Coding Competitions',
-    description: 'Algorithmic contests and national coding challenges in one searchable feed.',
-    icon: Code2,
-    tone: 'bg-sky-50 text-sky-700 border-sky-100',
-  },
-  {
-    name: 'Case Competitions',
-    description: 'Strategy, finance, and product case competitions from universities and companies.',
-    icon: Trophy,
-    tone: 'bg-amber-50 text-amber-700 border-amber-100',
+    accent: 'bg-indigo-50 text-indigo-800 border-indigo-100',
   },
   {
     name: 'Scholarships',
-    description: 'Merit, need-based, and fellowship scholarships verified by campus administrators.',
+    description: 'Merit, fellowship, and academic funding scholarships verified for students.',
     icon: GraduationCap,
-    tone: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+    accent: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   },
   {
     name: 'Workshops',
-    description: 'Hands-on bootcamps, speaker sessions, and technical workshops on campus and online.',
+    description: 'Campus labs and hands-on workshops — integrated directly with Event registration.',
     icon: Wrench,
-    tone: 'bg-rose-50 text-rose-700 border-rose-100',
+    accent: 'bg-cyan-50 text-cyan-700 border-cyan-100',
+  },
+  {
+    name: 'Hackathons',
+    description: 'National and campus hackathons synced through Brabble and verified organisers.',
+    icon: Sparkles,
+    accent: 'bg-violet-50 text-violet-700 border-violet-100',
+  },
+  {
+    name: 'Coding Competitions',
+    description: 'Algorithmic contests and competitive programming challenges in one place.',
+    icon: Code2,
+    accent: 'bg-sky-50 text-sky-700 border-sky-100',
+  },
+  {
+    name: 'Case Competitions',
+    description: 'Strategy, product, and business case challenges open to college teams.',
+    icon: Trophy,
+    accent: 'bg-amber-50 text-amber-700 border-amber-100',
   },
 ];
 
 const WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Discover in one place',
+    title: 'One university hub',
     description:
-      'Replace scattered WhatsApp forwards and bookmarked tabs with a single, structured opportunity feed.',
+      'Replace scattered WhatsApp forwards and bookmarked tabs with one clean, structured student portal.',
     icon: Compass,
   },
   {
     step: '02',
-    title: 'Filter & save what fits',
+    title: 'Filter by interest & deadline',
     description:
-      'Narrow by category, mode, and deadline. Bookmark promising opportunities to revisit before deadlines close.',
+      'Browse across 7 opportunity categories plus campus workshops, then save promising listings for later.',
     icon: Bookmark,
   },
   {
     step: '03',
-    title: 'Apply at the source',
+    title: 'Register or apply at source',
     description:
-      'External opportunities link straight to the original organiser website. Campus events support in-app registration.',
+      'Campus events and workshops offer instant in-app registration. External roles open the organiser website directly.',
     icon: ExternalLink,
   },
 ];
 
 const ADMIN_HIGHLIGHTS = [
   {
-    title: 'Centralised Opportunity Management',
-    description: 'Add, edit, verify, and retire internships, scholarships, workshops, and campus listings.',
+    title: 'Unified Opportunity Curation',
+    description: 'Manage internships, scholarships, workshops, and other opportunities alongside synced competitions.',
     icon: Layers,
   },
   {
-    title: 'Campus Events & Registrations',
-    description: 'Publish college events, cap participant seats, and review duplicate-free student registrations.',
+    title: 'Events & Visual Banners',
+    description: 'Publish college events with uploaded banner images, seat caps, and live registration lists.',
     icon: CalendarDays,
   },
   {
-    title: 'Announcements & Updates',
-    description: 'Broadcast prioritised notices with publish and expiry windows directly to student dashboards.',
+    title: 'Campus Bulletin Notices',
+    description: 'Broadcast prioritised announcements directly into every student dashboard with expiry windows.',
     icon: Megaphone,
   },
   {
-    title: 'External Sync Visibility',
-    description: 'Monitor modular provider sync logs without letting external API outages disrupt your database.',
+    title: 'Resilient Provider Sync',
+    description: 'Monitor Brabble API sync history, quotas, and logs while protecting admin-edited listings.',
     icon: RefreshCw,
   },
 ];
@@ -110,158 +109,103 @@ const ADMIN_HIGHLIGHTS = [
 export default function LandingPage() {
   return (
     <div className="bg-white">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-surface-border bg-gradient-to-b from-surface-subtle via-white to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-            {/* Hero Copy */}
-            <div className="lg:col-span-6 space-y-7">
-              <Badge variant="brand" dot>
-                One Platform. Every Opportunity.
-              </Badge>
+      {/* Deep Navy Editorial University Hero */}
+      <section className="relative overflow-hidden bg-indigo-900 text-white border-b border-indigo-800">
+        <div className="absolute inset-0 campus-grid-bg opacity-60 pointer-events-none" />
+        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-sky-500/15 blur-3xl pointer-events-none" />
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-slate-900 leading-[1.08]">
-                Every campus opportunity,{' '}
-                <span className="text-brand-600">organized in one hub.</span>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
+          <div className="grid lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-800 border border-sky-500/30 px-3.5 py-1.5 text-xs font-semibold text-sky-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                College Opportunities &amp; Campus Portal
+              </div>
+
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.06]">
+                One Campus.{' '}
+                <span className="text-sky-300">Every Opportunity.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                CampusConnect brings internships, hackathons, coding competitions, scholarships,
-                workshops, and college events together — so students never miss a deadline buried
-                in group chats.
+              <p className="text-base sm:text-lg text-indigo-100 leading-relaxed max-w-2xl">
+                CampusConnect unites internships, scholarships, campus workshops, hackathons,
+                coding competitions, case challenges, and college events inside a modern university
+                portal built for college students.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link to="/register">
-                  <Button size="lg" iconRight={ArrowRight}>
+                  <Button size="lg" variant="primary" iconRight={ArrowRight}>
                     Create Student Account
                   </Button>
                 </Link>
-                <Link to="/student/dashboard">
-                  <Button variant="secondary" size="lg">
-                    Explore Student Preview
+                <Link to="/login">
+                  <Button
+                    size="lg"
+                    variant="ghost"
+                    className="border border-indigo-600 text-white hover:bg-indigo-800 hover:text-white"
+                  >
+                    Sign In to Portal
                   </Button>
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-medium text-indigo-100">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  <CheckCircle2 className="h-4 w-4 text-sky-400" />
+                  7 opportunity categories
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-sky-400" />
+                  Campus workshops in Opportunity Hub
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-sky-400" />
                   Direct organiser links
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  One-click event registration
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Admin-verified listings
                 </span>
               </div>
             </div>
 
-            {/* Clean Architectural UI Preview (Structural Wireframe, no fake verified listings) */}
-            <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-surface-border bg-surface-canvas p-3 sm:p-4 shadow-elevated">
-                <div className="rounded-2xl bg-white border border-surface-border overflow-hidden">
-                  {/* Mock window bar */}
-                  <div className="h-10 px-4 border-b border-surface-border bg-surface-subtle flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-                    </div>
-                    <span className="text-[11px] font-medium text-slate-400">
-                      CampusConnect · Workspace Preview
-                    </span>
-                    <span className="text-[11px] font-semibold text-brand-600">UI Layout</span>
-                  </div>
-
-                  {/* Mock inner dashboard layout */}
-                  <div className="grid grid-cols-12 min-h-[300px]">
-                    {/* Mini sidebar */}
-                    <div className="hidden sm:flex col-span-3 border-r border-surface-border p-3 flex-col gap-2 bg-white">
-                      {[
-                        { label: 'Dashboard', active: true },
-                        { label: 'Opportunities', active: false },
-                        { label: 'Events', active: false },
-                        { label: 'Bookmarks', active: false },
-                        { label: 'Announcements', active: false },
-                      ].map((item) => (
-                        <div
-                          key={item.label}
-                          className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold ${
-                            item.active
-                              ? 'bg-brand-50 text-brand-700 border-l-2 border-brand-600'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {item.label}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Mini main content */}
-                    <div className="col-span-12 sm:col-span-9 p-4 sm:p-5 bg-surface-canvas/60 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold text-slate-900">Student Dashboard</p>
-                          <p className="text-[11px] text-slate-500">
-                            Personalised feed · Bookmarks · Deadlines
-                          </p>
-                        </div>
-                        <Badge variant="brand">7 Categories</Badge>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2.5">
-                        {[
-                          { label: 'Opportunities', sub: 'Central DB' },
-                          { label: 'Campus Events', sub: 'Live RSVPs' },
-                          { label: 'Bookmarks', sub: 'Saved items' },
-                        ].map((stat) => (
-                          <div
-                            key={stat.label}
-                            className="rounded-xl bg-white border border-surface-border p-3"
-                          >
-                            <p className="text-[10px] font-medium text-slate-400">{stat.label}</p>
-                            <div className="mt-2 h-2 w-12 rounded-full bg-brand-100" />
-                            <p className="mt-2 text-[10px] font-semibold text-slate-600">
-                              {stat.sub}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Structural feed rows */}
-                      <div className="space-y-2.5">
-                        {[
-                          { tag: 'Internships', mode: 'External URL', tone: 'brand' },
-                          { tag: 'Hackathons', mode: 'Provider Sync', tone: 'violet' },
-                          { tag: 'College Event', mode: 'In-app RSVP', tone: 'success' },
-                        ].map((row) => (
-                          <div
-                            key={row.tag}
-                            className="rounded-xl bg-white border border-surface-border p-3 flex items-center justify-between gap-3"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className="h-8 w-8 rounded-lg bg-surface-muted border border-surface-border shrink-0" />
-                              <div className="space-y-1.5 min-w-0">
-                                <div className="h-2.5 w-28 sm:w-36 rounded-full bg-slate-200" />
-                                <div className="h-2 w-20 rounded-full bg-slate-100" />
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <Badge variant={row.tone}>{row.tag}</Badge>
-                              <span className="hidden sm:inline text-[10px] text-slate-400">
-                                {row.mode}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+            {/* Bento Portal Snapshot */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
+              <div className="col-span-2 rounded-2xl bg-indigo-800/80 border border-indigo-700 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                    Unified Discovery
+                  </span>
+                  <Badge variant="teal">Live Portal</Badge>
                 </div>
+                <p className="font-display text-lg font-bold text-white">
+                  External Opportunities + Campus Workshops
+                </p>
+                <p className="text-xs text-indigo-200 leading-relaxed">
+                  Admin-curated internships &amp; scholarships, Brabble-synced competitions, and
+                  college-hosted workshops all searchable from a single feed.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-violet-600/20 border border-sky-500/30 p-4 space-y-1.5">
+                <CalendarDays className="h-5 w-5 text-sky-300" />
+                <p className="font-display text-base font-bold text-white">Campus Events</p>
+                <p className="text-[11px] text-indigo-100 leading-relaxed">
+                  One-click RSVPs with seat limits and visual banners.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-indigo-800/80 border border-indigo-700 p-4 space-y-1.5">
+                <Megaphone className="h-5 w-5 text-amber-400" />
+                <p className="font-display text-base font-bold text-white">Bulletin Board</p>
+                <p className="text-[11px] text-indigo-100 leading-relaxed">
+                  Urgent &amp; important notices directly on your dashboard.
+                </p>
+              </div>
+
+              <div className="col-span-2 rounded-2xl bg-white/5 border border-indigo-700/80 px-5 py-3.5 flex items-center justify-between gap-3">
+                <div className="text-xs text-indigo-100">
+                  <span className="font-semibold text-white">Track by Year of Study</span> ·
+                  1st–4th Year &amp; Graduation Cohort
+                </div>
+                <GraduationCap className="h-5 w-5 text-sky-300 shrink-0" />
               </div>
             </div>
           </div>
@@ -269,16 +213,16 @@ export default function LandingPage() {
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" className="py-20 bg-white border-b border-surface-border">
+      <section id="how-it-works" className="py-20 bg-surface-canvas border-b border-surface-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-12">
-            <Badge variant="neutral">How It Works</Badge>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-              Built for focused discovery, not noisy feeds
+            <Badge variant="navy">How It Works</Badge>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-charcoal">
+              Built like a modern university portal
             </h2>
             <p className="mt-3 text-base text-slate-600">
-              Every listing is stored in MongoDB, validated for deadlines and URLs, and served
-              cleanly across web and mobile.
+              Structured, fast, and clutter-free — designed around how college students actually
+              discover opportunities and campus events.
             </p>
           </div>
 
@@ -286,17 +230,17 @@ export default function LandingPage() {
             {WORKFLOW_STEPS.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.step} className="cc-card p-6 flex flex-col gap-4">
+                <div key={item.step} className="cc-card p-6 border-t-[3px] border-t-indigo-800 space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="h-11 w-11 rounded-xl bg-brand-50 text-brand-600 border border-brand-100 flex items-center justify-center">
+                    <div className="h-11 w-11 rounded-xl bg-violet-50 text-violet-700 border border-violet-100 flex items-center justify-center">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="text-xs font-bold tracking-wider text-slate-300 tabular-nums">
-                      STEP {item.step}
+                    <span className="font-display text-sm font-extrabold tracking-widest text-indigo-100 tabular-nums">
+                      {item.step}
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900">{item.title}</h3>
+                    <h3 className="font-display text-base font-bold text-charcoal">{item.title}</h3>
                     <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
                       {item.description}
                     </p>
@@ -308,22 +252,23 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Categories Section */}
-      <section id="categories" className="py-20 bg-surface-canvas border-b border-surface-border">
+      {/* Categories Grid */}
+      <section id="categories" className="py-20 bg-white border-b border-surface-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div className="max-w-2xl">
-              <Badge variant="violet">Opportunity Categories</Badge>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-                Everything students pursue beyond the classroom
+              <Badge variant="brand">Opportunity Directory</Badge>
+              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-charcoal">
+                Every pathway beyond the classroom
               </h2>
               <p className="mt-3 text-base text-slate-600">
-                Plus a dedicated category for college-specific and interdisciplinary listings.
+                Six core opportunity categories plus Other Opportunities — and automatic inclusion
+                of campus workshops.
               </p>
             </div>
-            <Link to="/student/opportunities">
-              <Button variant="secondary" iconRight={ArrowRight}>
-                Preview Opportunity Hub
+            <Link to="/register">
+              <Button variant="navy" iconRight={ArrowRight}>
+                Join CampusConnect
               </Button>
             </Link>
           </div>
@@ -332,14 +277,14 @@ export default function LandingPage() {
             {CATEGORIES.map((cat) => {
               const Icon = cat.icon;
               return (
-                <div key={cat.name} className="cc-card-interactive p-6">
+                <div key={cat.name} className="cc-card-interactive p-6 flex flex-col gap-3">
                   <div
-                    className={`h-10 w-10 rounded-xl border flex items-center justify-center mb-4 ${cat.tone}`}
+                    className={`h-11 w-11 rounded-xl border flex items-center justify-center ${cat.accent}`}
                   >
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="text-base font-semibold text-slate-900">{cat.name}</h3>
-                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{cat.description}</p>
+                  <h3 className="font-display text-base font-bold text-charcoal">{cat.name}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">{cat.description}</p>
                 </div>
               );
             })}
@@ -347,37 +292,38 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Admin Section */}
-      <section id="for-admins" className="py-20 bg-white border-b border-surface-border">
+      {/* For Campus Admins */}
+      <section id="for-admins" className="py-20 bg-surface-canvas border-b border-surface-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-5 space-y-5">
-              <Badge variant="brand">For Campus Administrators</Badge>
-              <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-                One console to manage opportunities, events, and announcements
+              <Badge variant="navy">Administration</Badge>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-charcoal">
+                A dedicated command console for campus teams
               </h2>
               <p className="text-base text-slate-600 leading-relaxed">
-                Admin accounts are provisioned securely via seed scripts — never via public sign-up
-                — giving faculty and placement teams clean operational control.
+                Faculty and authorised admins manage opportunities, events with uploaded banners,
+                announcements, student directories by year of study, and Brabble provider sync from
+                one secure console.
               </p>
-              <div className="flex items-center gap-3 pt-2">
-                <Link to="/admin/dashboard">
-                  <Button variant="primary" icon={ShieldCheck} iconRight={ArrowRight}>
-                    Open Admin Preview
+              <div className="pt-1">
+                <Link to="/login">
+                  <Button variant="navy" icon={ShieldCheck} iconRight={ArrowRight}>
+                    Admin Sign In
                   </Button>
                 </Link>
               </div>
             </div>
 
-            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-5">
+            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
               {ADMIN_HIGHLIGHTS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.title} className="cc-card p-5 space-y-3">
-                    <div className="h-9 w-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                    <div className="h-10 w-10 rounded-xl bg-indigo-900 text-sky-300 flex items-center justify-center">
                       <Icon className="h-4 w-4" />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
+                    <h3 className="font-display text-sm font-bold text-charcoal">{item.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
                   </div>
                 );
@@ -387,34 +333,35 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="py-20 bg-surface-canvas">
+      {/* Call to Action */}
+      <section className="py-16 bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-brand-700 px-6 py-12 sm:px-12 sm:py-16 text-center text-white shadow-elevated">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-              <Users className="h-6 w-6 text-white" />
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Ready to centralise campus opportunities?
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-brand-100 max-w-xl mx-auto">
-              Explore the Phase 1 Student and Admin workspaces or sign up to prepare your profile
-              for live opportunity discovery.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/register">
-                <Button className="bg-white text-brand-700 hover:bg-brand-50 shadow-none" size="lg">
-                  Student Registration
-                </Button>
-              </Link>
-              <Link to="/login">
-                <Button
-                  className="bg-brand-600/80 text-white border border-white/25 hover:bg-brand-600 shadow-none"
-                  size="lg"
-                >
-                  Sign In
-                </Button>
-              </Link>
+          <div className="rounded-3xl bg-indigo-900 border border-indigo-800 px-6 py-12 sm:px-12 sm:py-14 text-center text-white relative overflow-hidden">
+            <div className="absolute inset-0 campus-grid-bg opacity-40 pointer-events-none" />
+            <div className="relative space-y-4">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+                Stay ahead of every campus deadline
+              </h2>
+              <p className="text-sm sm:text-base text-indigo-100 max-w-xl mx-auto">
+                Create your student profile with your year of study, interests, and graduation
+                cohort to start discovering verified opportunities.
+              </p>
+              <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
+                <Link to="/register">
+                  <Button variant="primary" size="lg" iconRight={ArrowRight}>
+                    Create Student Account
+                  </Button>
+                </Link>
+                <Link to="/login">
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="border border-indigo-600 text-white hover:bg-indigo-800 hover:text-white"
+                  >
+                    Sign In
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
         </div>

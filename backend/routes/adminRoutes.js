@@ -6,6 +6,7 @@ import {
   getSyncLogs,
   triggerProviderSync,
 } from '../controllers/syncController.js';
+import { listStudents } from '../controllers/adminStudentController.js';
 
 const router = express.Router();
 
@@ -27,6 +28,9 @@ router.get('/access-check', (req, res) => {
 
 // Phase 3 live dashboard stats backed by MongoDB
 router.get('/stats', getAdminDashboardStats);
+
+// Phase 6 admin student directory
+router.get('/students', listStudents);
 
 // Phase 5 external data source synchronization routes
 router.get('/sync/status', getSyncStatus);
