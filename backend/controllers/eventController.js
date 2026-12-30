@@ -208,7 +208,7 @@ export const registerForEvent = asyncHandler(async (req, res) => {
     throw new Error('Invalid event identifier.');
   }
 
-  const event = await Event.findById(id);
+  const event = await Event.findById(id).select('status registrationDeadline maxParticipants registeredCount');
   if (!event) {
     res.status(404);
     throw new Error('Event not found.');
@@ -229,46 +229,118 @@ export const registerForEvent = asyncHandler(async (req, res) => {
     throw new Error('The registration deadline for this event has passed.');
   }
 
+  // Backward compatibility: initialise registeredCount for legacy events if missing
+  if (event.registeredCount === undefined || event.registeredCount === null) {
+    const actualCount = await EventRegistration.countDocuments({
+      event: event._id,
+      registrationStatus: 'Registered',
+    });
+    await Event.updateOne(
+      { _id: event._id, registeredCount: { $exists: false } },
+      { $set: { registeredCount: actualCount } }
+    );
+  }
+
   const existing = await EventRegistration.findOne({
     event: event._id,
     student: req.user._id,
-  });
+  }).lean();
 
   if (existing && existing.registrationStatus === 'Registered') {
     res.status(409);
     throw new Error('You are already registered for this event.');
   }
 
-  const activeCount = await EventRegistration.countDocuments({
-    event: event._id,
-    registrationStatus: 'Registered',
-  });
+  // Atomically reserve a single seat (enforces status, deadline, and maxParticipants)
+  const reservedEvent = await Event.findOneAndUpdate(
+    {
+      _id: event._id,
+      status: 'Upcoming',
+      registrationDeadline: { $gte: new Date() },
+      $expr: { $lt: [{ $ifNull: ['$registeredCount', 0] }, '$maxParticipants'] },
+    },
+    { $inc: { registeredCount: 1 } },
+    { new: true }
+  );
 
-  if (activeCount >= event.maxParticipants) {
+  if (!reservedEvent) {
+    const latestEvent = await Event.findById(event._id).select('status registrationDeadline maxParticipants registeredCount').lean();
+    if (!latestEvent) {
+      res.status(404);
+      throw new Error('Event not found.');
+    }
+    if (latestEvent.status === 'Cancelled') {
+      res.status(400);
+      throw new Error('Registration is unavailable because this event has been cancelled.');
+    }
+    if (latestEvent.status === 'Completed') {
+      res.status(400);
+      throw new Error('Registration is closed because this event has already completed.');
+    }
+    if (new Date(latestEvent.registrationDeadline).getTime() < Date.now()) {
+      res.status(400);
+      throw new Error('The registration deadline for this event has passed.');
+    }
     res.status(400);
     throw new Error('This event has reached its maximum participant capacity.');
   }
 
+  const releaseSeat = async () => {
+    await Event.updateOne(
+      { _id: event._id, registeredCount: { $gt: 0 } },
+      { $inc: { registeredCount: -1 } }
+    );
+  };
+
   let registration;
-  if (existing && existing.registrationStatus === 'Cancelled') {
-    existing.registrationStatus = 'Registered';
-    existing.registeredAt = new Date();
-    registration = await existing.save();
-  } else {
-    registration = await EventRegistration.create({
-      event: event._id,
-      student: req.user._id,
-      registrationStatus: 'Registered',
-      registeredAt: new Date(),
-    });
+  try {
+    if (existing && existing.registrationStatus === 'Cancelled') {
+      registration = await EventRegistration.findOneAndUpdate(
+        {
+          event: event._id,
+          student: req.user._id,
+          registrationStatus: 'Cancelled',
+        },
+        {
+          $set: {
+            registrationStatus: 'Registered',
+            registeredAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+
+      if (!registration) {
+        await releaseSeat();
+        res.status(409);
+        throw new Error('You are already registered for this event.');
+      }
+    } else {
+      registration = await EventRegistration.create({
+        event: event._id,
+        student: req.user._id,
+        registrationStatus: 'Registered',
+        registeredAt: new Date(),
+      });
+    }
+  } catch (err) {
+    // Only release if we didn't already release in the Cancelled branch above
+    if (err.message !== 'You are already registered for this event.') {
+      await releaseSeat();
+    }
+    if (err.code === 11000) {
+      res.status(409);
+      throw new Error('You are already registered for this event.');
+    }
+    throw err;
   }
 
   res.status(201).json({
     success: true,
     message: 'Successfully registered for the event.',
     registration,
-    registeredCount: activeCount + 1,
-    spotsLeft: Math.max(0, event.maxParticipants - (activeCount + 1)),
+    registeredCount: reservedEvent.registeredCount,
+    spotsLeft: Math.max(0, reservedEvent.maxParticipants - reservedEvent.registeredCount),
   });
 });
 
@@ -284,19 +356,26 @@ export const cancelEventRegistration = asyncHandler(async (req, res) => {
     throw new Error('Invalid event identifier.');
   }
 
-  const registration = await EventRegistration.findOne({
-    event: id,
-    student: req.user._id,
-    registrationStatus: 'Registered',
-  });
+  // Atomic transition prevents double-releasing a seat on simultaneous cancel requests
+  const registration = await EventRegistration.findOneAndUpdate(
+    {
+      event: id,
+      student: req.user._id,
+      registrationStatus: 'Registered',
+    },
+    { $set: { registrationStatus: 'Cancelled' } },
+    { new: true }
+  );
 
   if (!registration) {
     res.status(404);
     throw new Error('Active registration not found for this event.');
   }
 
-  registration.registrationStatus = 'Cancelled';
-  await registration.save();
+  await Event.updateOne(
+    { _id: id, registeredCount: { $gt: 0 } },
+    { $inc: { registeredCount: -1 } }
+  );
 
   res.status(200).json({
     success: true,
@@ -392,11 +471,21 @@ export const updateEvent = asyncHandler(async (req, res) => {
     };
   }
 
+  // Keep denormalized counter synchronized with authoritative registrations count
+  data.registeredCount = activeCount;
+
   Object.assign(event, data);
   await event.save();
 
+  // Delete replaced image ONLY after DB save succeeds and ONLY if no other event references it
   if (imageChanged && previousPublicId && previousPublicId !== event.imagePublicId) {
-    await deleteEventImage(previousPublicId);
+    const stillReferenced = await Event.exists({
+      _id: { $ne: event._id },
+      imagePublicId: previousPublicId,
+    });
+    if (!stillReferenced) {
+      await deleteEventImage(previousPublicId);
+    }
   }
 
   res.status(200).json({
@@ -426,8 +515,15 @@ export const deleteEvent = asyncHandler(async (req, res) => {
 
   await EventRegistration.deleteMany({ event: deleted._id });
 
+  // Never delete Cloudinary image if another event still references the same public_id
   if (deleted.imagePublicId) {
-    await deleteEventImage(deleted.imagePublicId);
+    const stillReferenced = await Event.exists({
+      _id: { $ne: deleted._id },
+      imagePublicId: deleted.imagePublicId,
+    });
+    if (!stillReferenced) {
+      await deleteEventImage(deleted.imagePublicId);
+    }
   }
 
   res.status(200).json({
@@ -478,6 +574,36 @@ export const uploadEventImageHandler = asyncHandler(async (req, res) => {
     res.status(error.statusCode || 500);
     throw error;
   }
+});
+
+/**
+ * @desc    Cleanup a newly uploaded Cloudinary image if the event DB save failed
+ * @route   DELETE /api/events/upload-image
+ * @access  Admin
+ */
+export const cleanupEventImageHandler = asyncHandler(async (req, res) => {
+  const publicId = typeof req.body?.publicId === 'string' ? req.body.publicId.trim() : '';
+  if (!publicId) {
+    res.status(400);
+    throw new Error('publicId is required.');
+  }
+
+  // Never delete an image still referenced by any event in MongoDB
+  const stillReferenced = await Event.exists({ imagePublicId: publicId });
+  if (stillReferenced) {
+    return res.status(200).json({
+      success: true,
+      deleted: false,
+      skipped: true,
+      reason: 'still_referenced',
+    });
+  }
+
+  const result = await deleteEventImage(publicId);
+  return res.status(200).json({
+    success: true,
+    ...result,
+  });
 });
 
 /**

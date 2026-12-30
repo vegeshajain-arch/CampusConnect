@@ -1,5 +1,8 @@
 import Opportunity from '../models/Opportunity.js';
 
+let activeExpiryTimer = null;
+let isExpiryRunning = false;
+
 /**
  * Returns true if the supplied deadline date has already passed.
  */
@@ -30,11 +33,17 @@ export const markExpiredOpportunities = async () => {
 };
 
 /**
- * Starts a lightweight periodic job to sync deadline-based expiry status.
- * Uses unref() so the timer never blocks graceful shutdown or tests.
+ * Starts a single lightweight periodic job to sync deadline-based expiry status.
+ * Prevents duplicate scheduler registration and overlapping executions.
  */
 export const startExpiryCheckJob = (intervalMs = 15 * 60 * 1000) => {
+  if (activeExpiryTimer) {
+    return activeExpiryTimer;
+  }
+
   const run = async () => {
+    if (isExpiryRunning) return;
+    isExpiryRunning = true;
     try {
       const updated = await markExpiredOpportunities();
       if (updated > 0) {
@@ -42,13 +51,22 @@ export const startExpiryCheckJob = (intervalMs = 15 * 60 * 1000) => {
       }
     } catch (error) {
       console.error(`[ExpiryJob] Failed to check expired opportunities: ${error.message}`);
+    } finally {
+      isExpiryRunning = false;
     }
   };
 
   run();
-  const timer = setInterval(run, intervalMs);
-  if (typeof timer.unref === 'function') {
-    timer.unref();
+  activeExpiryTimer = setInterval(run, intervalMs);
+  if (typeof activeExpiryTimer.unref === 'function') {
+    activeExpiryTimer.unref();
   }
-  return timer;
+  return activeExpiryTimer;
+};
+
+export const stopExpiryCheckJob = () => {
+  if (activeExpiryTimer) {
+    clearInterval(activeExpiryTimer);
+    activeExpiryTimer = null;
+  }
 };

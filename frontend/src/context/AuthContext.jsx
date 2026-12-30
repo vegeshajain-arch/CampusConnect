@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { TOKEN_STORAGE_KEY, getErrorMessage } from '../services/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { TOKEN_STORAGE_KEY, UNAUTHORIZED_EVENT, getErrorMessage } from '../services/api';
 import authService from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -50,6 +50,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshUser();
   }, [refreshUser]);
+
+  // Gracefully clear expired or revoked sessions triggered by any 401 API response
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearSession();
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, [clearSession]);
 
   const register = useCallback(
     async (payload) => {
@@ -106,20 +115,23 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = {
-    user,
-    token,
-    loading,
-    isAuthenticated: Boolean(user && token),
-    isAdmin: user?.role === 'admin',
-    isStudent: user?.role === 'student',
-    isAuthImplemented: true,
-    register,
-    login,
-    logout,
-    refreshUser,
-    updateProfile,
-  };
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      loading,
+      isAuthenticated: Boolean(user && token),
+      isAdmin: user?.role === 'admin',
+      isStudent: user?.role === 'student',
+      isAuthImplemented: true,
+      register,
+      login,
+      logout,
+      refreshUser,
+      updateProfile,
+    }),
+    [user, token, loading, register, login, logout, refreshUser, updateProfile]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

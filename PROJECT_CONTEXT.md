@@ -1,8 +1,8 @@
 # CampusConnect — Project Context
 
-> **Tagline:** One Campus. Every Opportunity.  
+> **Tagline:** One Platform. Every Opportunity.
 > **Scope:** College-independent platform (single-institution deployment ready; schema keeps future multi-college support feasible without multi-tenancy overhead).  
-> **Current Phase:** Branding & Feature Refinements (College-independent identity, Indigo/Violet/Sky Blue palette, Official Cloudinary SDK) (Completed)
+> **Current Phase:** Phase 7 — Code Quality, Security & Deployment Hardening (Completed)
 
 ## 1. Visual Identity
 - **Direction:** Modern University & Student Community Portal — college-independent CampusConnect identity.
@@ -16,55 +16,32 @@
   - **Events:** Editorial poster cards with full-bleed banner, floating date badge (`28 DEC`), and seat progress bar.
 
 ## 2. Database Models & Extensions
-1. **`User`** — Added `currentYearOfStudy` (`'1st Year' | '2nd Year' | '3rd Year' | '4th Year' | ''`, default `''`) as a **separate** field alongside untouched `graduationYear`. Existing student records without `currentYearOfStudy` remain fully compatible.
-2. **`Opportunity`** — Added `isManuallyEdited` (`Boolean`, default `false`). When an admin edits or changes the status of an externally synced opportunity, `isManuallyEdited` becomes `true`, and Brabble re-sync refreshes only `lastVerifiedAt` (and `Expired` status if past deadline) without overwriting admin customizations.
-3. **`Event`** — Preserved `image` (URL string for backward compatibility) and added optional `imagePublicId` and `imageMeta` (`format`, `width`, `height`, `bytes`, `originalName`) for Cloudinary uploads.
-4. **`Bookmark`**, **`EventRegistration`**, **`Announcement`**, **`SyncLog`** — Unchanged; all unique & query indexes preserved.
+1. **`User`** — `name`, `email` (unique), `password` (`bcryptjs`), `role` (`student` | `admin`), `college`, `course`, `branch`, `currentYearOfStudy` (`1st Year`–`4th Year` | `''`), `graduationYear` (separate untouched field), `interests`, `timestamps`.
+2. **`Opportunity`** — All 7 categories, `sourceName`, `externalId` (unique partial index with `sourceName`), `isManuallyEdited` (protects admin edits during Brabble re-sync), `lastVerifiedAt`, `status` (`Active` | `Expired`), text/category/deadline indexes.
+3. **`Event`** — `title`, `description`, `category`, `image`, `imagePublicId` (partial index), `imageMeta`, `venue`, `eventDate`, `startTime`, `endTime`, `registrationDeadline`, `maxParticipants`, `registeredCount` (atomic seat counter for concurrency-safe registrations), `organizer`, `status` (`Upcoming` | `Completed` | `Cancelled`), `createdBy`, `timestamps`.
+4. **`Bookmark`**, **`EventRegistration`** (unique `{ event, student }`), **`Announcement`**, **`SyncLog`**.
 
-## 3. New & Updated API Endpoints (Phase 6)
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/admin/students` | Admin | Paginated student directory with `search`, `yearOfStudy` filter (`1st Year`–`4th Year`, `unspecified`), and year-wise count breakdown |
-| `GET` | `/api/events/upload-status` | Admin | Reports whether Cloudinary credentials are configured in backend env |
-| `POST` | `/api/events/upload-image` | Admin | Memory-only `multer` upload (`JPG`/`PNG`/`WebP`, max 5 MB) signed and stored on Cloudinary (Render-compatible) |
-| `GET` | `/api/opportunities/dashboard/student` | Student | Now includes `campusWorkshopsCount`, `totalDiscoverable`, and `Workshops` category breakdown (`opportunityCount` + `campusEventCount`) |
-| `GET` | `/api/events/:id/registrations` | Admin | Populates `currentYearOfStudy` alongside `graduationYear` |
+## 3. Phase 7 Security & Hardening Summary
+- **Event Registration Concurrency (`models/Event.js`, `controllers/eventController.js`):**
+  - Atomic `Event.findOneAndUpdate` reserving 1 seat under `{ status: 'Upcoming', registrationDeadline: { $gte: now }, $expr: { $lt: [{ $ifNull: ['$registeredCount', 0] }, '$maxParticipants'] } }`.
+  - Rollback on duplicate key (`11000`) or DB errors; atomic cancellation transition (`Registered` → `Cancelled`) preventing double capacity release; backward-compatible lazy initialization of `registeredCount` for legacy events.
+- **Cloudinary Security (`middleware/uploadMiddleware.js`, `services/cloudinaryService.js`, `controllers/eventController.js`):**
+  - Actual file signature (magic-byte) validation for `JPEG` (`FF D8 FF`), `PNG` (`89 50 4E 47 0D 0A 1A 0A`), and `WebP` (`RIFF` + `WEBP`) — rejects spoofed MIME types.
+  - Admin-only `DELETE /api/events/upload-image` orphan cleanup called by `EventFormPage` when DB save fails after upload.
+  - Replaced/deleted images are removed **only after** DB success and **only if** no other `Event` references that `imagePublicId`.
+- **API Security (`middleware/rateLimitMiddleware.js`, `app.js`, `middleware/errorMiddleware.js`):**
+  - Zero-dependency bounded in-memory rate limiters on `/api/auth/login`, `/api/auth/register`, `/api/events/upload-image`, `/api/events/:id/register`, and `/api/admin/sync/:providerId`.
+  - Safe `trust proxy` (`1`) in production / `TRUST_PROXY=true`, `x-powered-by` disabled, baseline headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), `403` CORS errors, malformed JSON `400` mapping, and sanitized `500` responses with no stack traces in production.
+- **Backend Reliability (`utils/validateEnv.js`, `config/db.js`, `services/expiryService.js`, `jobs/syncJob.js`, `server.js`):**
+  - Startup env validation without ever echoing secret values.
+  - MongoDB connection listeners; public DNS fallback restricted to non-production.
+  - Singleton scheduler guards + `isRunning` overlap protection + `stop*()` exports.
+  - Graceful `SIGTERM`/`SIGINT` shutdown with 10s force-exit timeout.
+- **Frontend Reliability & Deployment (`frontend/src/services/api.js`, `AuthContext.jsx`, `frontend/vercel.json`):**
+  - Eliminated silent production fallback to `localhost`; added `401` expiry event handling with clean listener teardown; memoized `AuthContext` value; added timeout/network error messages.
+  - Added `frontend/vercel.json` with SPA rewrites and static security headers.
 
-## 4. Campus Workshops in Opportunity Hub
-- Zero duplicate database records: `OpportunityHubPage.jsx` merges active MongoDB `Opportunity` records with upcoming non-expired `Workshop` events fetched from `GET /api/events?category=Workshop&status=Upcoming`.
-- Workshop cards display a prominent `CAMPUS EVENT` badge, optional uploaded image banner, and link directly to `/student/events/:id` so students register via the existing internal registration flow.
-- Search, location/venue filter, mode filter (`Offline` for campus workshops), sorting (`newest`/`deadline`), and category counts stay consistent.
-
-## 5. Image Upload Architecture
-- Uses `multer` (`memoryStorage()` — never writes to local disk) + the **official `cloudinary` Node SDK** (`v2.uploader.upload_stream` / `destroy`) in `backend/services/cloudinaryService.js`.
-- Validates MIME type (`image/jpeg`, `image/png`, `image/webp`) and file size (≤ 5 MB) on both frontend and backend.
-- Best-effort cleanup of replaced or deleted Cloudinary assets when `imagePublicId` exists.
-- Handles unconfigured state (`503`) and upload errors gracefully without losing existing event data.
-
-## 6. Completed Phases & Tests
-- **Phases 1–5:** Foundation, Auth & Profiles, Opportunity CRUD & Bookmarks, Events/Registrations/Announcements, Brabble API Sync & `SyncLog`.
-- **Phase 6:** All 7 Opportunity Hub categories, Campus Workshops integration, Cloudinary Event Image Upload, `currentYearOfStudy` + Admin Student Directory, Brabble edit-safety (`isManuallyEdited`), and full Navy/Teal University UI/UX Redesign.
-- **Backend tests (`npm test`):** **27/27 passing** across 5 suites (`auth`, `opportunities`, `eventsAnnouncements`, `sync`, `phase6`).
-- **Frontend build (`npm run build`):** Passed cleanly.
-
-## 7. Required Environment Variables (`backend/.env`)
-```env
-# Existing
-MONGODB_URI=
-JWT_SECRET=
-JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
-BRABBLE_API_BASE_URL=https://brabble.ai
-BRABBLE_API_KEY=
-SYNC_ENABLED=false
-SYNC_INTERVAL_MS=21600000
-SEED_ADMIN_NAME=
-SEED_ADMIN_EMAIL=
-SEED_ADMIN_PASSWORD=
-
-# New for Phase 6 — Cloudinary Event Image Upload
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-CLOUDINARY_UPLOAD_FOLDER=campusconnect/events
-```
+## 4. Verification Status
+- **Automated backend tests (`npm test`):** Run across 6 suites (`auth`, `opportunities`, `eventsAnnouncements`, `sync`, `phase6`, `phase7`).
+- **Frontend build (`npm run build`):** Verified cleanly for Vercel deployment.
+- **Manual setup still required:** Add real `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to `backend/.env` (and Render env vars) to enable live Cloudinary uploads.

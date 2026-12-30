@@ -12,8 +12,9 @@ export const notFoundHandler = (req, res, next) => {
  */
 // eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, _req, res, _next) => {
-  let statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : 500;
+  let statusCode = err.statusCode || (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
   let message = err.message || 'Internal Server Error';
+  const isProd = process.env.NODE_ENV === 'production';
 
   // Invalid MongoDB ObjectId
   if (err.name === 'CastError') {
@@ -36,6 +37,12 @@ export const errorHandler = (err, _req, res, _next) => {
       .join(' ');
   }
 
+  // Malformed JSON request body
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON request body.';
+  }
+
   // JWT errors
   if (err.name === 'JsonWebTokenError') {
     statusCode = 401;
@@ -46,9 +53,15 @@ export const errorHandler = (err, _req, res, _next) => {
     message = 'Session expired. Please sign in again.';
   }
 
+  // Never leak raw unexpected internal errors or stack traces in production
+  if (statusCode >= 500 && isProd) {
+    console.error(`[Error] ${err.name || 'Error'}: ${err.message}`);
+    message = 'An unexpected server error occurred. Please try again later.';
+  }
+
   res.status(statusCode).json({
     success: false,
     message,
-    ...(process.env.NODE_ENV !== 'production' && statusCode >= 500 && { stack: err.stack }),
+    ...(!isProd && statusCode >= 500 && { stack: err.stack }),
   });
 };

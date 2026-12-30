@@ -98,6 +98,11 @@ const eventSchema = new mongoose.Schema(
       min: [1, 'Maximum participants must be at least 1'],
       max: [100000, 'Maximum participants cannot exceed 100,000'],
     },
+    registeredCount: {
+      type: Number,
+      min: [0, 'Registered count cannot be negative'],
+      default: 0,
+    },
     organizer: {
       type: String,
       required: [true, 'Organizer name is required'],
@@ -132,6 +137,10 @@ const eventSchema = new mongoose.Schema(
 eventSchema.index({ status: 1, eventDate: 1 });
 eventSchema.index({ category: 1, status: 1 });
 eventSchema.index({ registrationDeadline: 1 });
+eventSchema.index(
+  { imagePublicId: 1 },
+  { partialFilterExpression: { imagePublicId: { $type: 'string', $gt: '' } } }
+);
 eventSchema.index({ title: 'text', venue: 'text', organizer: 'text' });
 
 const Event = mongoose.model('Event', eventSchema);

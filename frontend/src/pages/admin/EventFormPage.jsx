@@ -153,6 +153,7 @@ export default function EventFormPage() {
     let nextImage = formData.image;
     let nextPublicId = formData.imagePublicId;
     let nextMeta = formData.imageMeta;
+    let newlyUploadedPublicId = '';
 
     // Upload newly selected image first; if upload fails, preserve existing event data intact
     if (selectedFile) {
@@ -162,6 +163,7 @@ export default function EventFormPage() {
         nextImage = uploadRes.image;
         nextPublicId = uploadRes.imagePublicId || '';
         nextMeta = uploadRes.imageMeta || null;
+        newlyUploadedPublicId = nextPublicId;
       } catch (uploadErr) {
         setUploadingImage(false);
         setSubmitting(false);
@@ -204,6 +206,10 @@ export default function EventFormPage() {
       }
       navigate('/admin/events', { replace: true });
     } catch (err) {
+      // Best-effort cleanup of newly uploaded image if the DB save failed
+      if (newlyUploadedPublicId) {
+        eventService.cleanupUploadedImage(newlyUploadedPublicId).catch(() => {});
+      }
       setError(getErrorMessage(err, 'Failed to save event.'));
     } finally {
       setSubmitting(false);

@@ -7,6 +7,7 @@ import {
   triggerProviderSync,
 } from '../controllers/syncController.js';
 import { listStudents } from '../controllers/adminStudentController.js';
+import { syncRateLimiter } from '../middleware/rateLimitMiddleware.js';
 
 const router = express.Router();
 
@@ -35,7 +36,7 @@ router.get('/students', listStudents);
 // Phase 5 external data source synchronization routes
 router.get('/sync/status', getSyncStatus);
 router.get('/sync/logs', getSyncLogs);
-router.post('/sync/:providerId', triggerProviderSync);
+router.post('/sync/:providerId', syncRateLimiter, triggerProviderSync);
 
 // Catch-all for any unimplemented admin routes
 router.all('*', (req, res) => {

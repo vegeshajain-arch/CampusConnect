@@ -54,6 +54,11 @@ export const eventService = {
     });
     return data;
   },
+  cleanupUploadedImage: async (publicId) => {
+    if (!publicId) return null;
+    const { data } = await api.delete('/events/upload-image', { data: { publicId } });
+    return data;
+  },
 };
 
 export default eventService;

@@ -1,11 +1,28 @@
 import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'campusconnect_token';
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+export const UNAUTHORIZED_EVENT = 'campusconnect:unauthorized';
+
+const resolveApiBaseUrl = () => {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  if (import.meta.env.DEV) {
+    return 'http://localhost:5000/api';
+  }
+  // In production builds, never silently fall back to localhost
+  console.warn(
+    '[CampusConnect] VITE_API_BASE_URL is not configured. Falling back to relative /api path.'
+  );
+  return '/api';
+};
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -19,7 +36,28 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const requestUrl = error?.config?.url || '';
+    const isAuthAttempt =
+      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+    if (status === 401 && !isAuthAttempt) {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const getErrorMessage = (error, fallback = 'Something went wrong. Please try again.') => {
+  if (error?.code === 'ECONNABORTED') {
+    return 'Request timed out. Please check your connection and try again.';
+  }
+  if (!error?.response && error?.message === 'Network Error') {
+    return 'Unable to reach the server. Please verify your internet connection.';
+  }
   return error?.response?.data?.message || error?.message || fallback;
 };
 
