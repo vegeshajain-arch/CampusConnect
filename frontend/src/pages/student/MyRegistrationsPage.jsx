@@ -110,6 +110,8 @@ export default function MyRegistrationsPage() {
             const statusVariant =
               event.status === 'Upcoming'
                 ? 'success'
+                : event.status === 'Ongoing'
+                ? 'warning'
                 : event.status === 'Cancelled'
                 ? 'danger'
                 : 'neutral';
@@ -128,7 +130,10 @@ export default function MyRegistrationsPage() {
                       {event.title}
                     </Link>
                     <Badge variant="brand">{event.category}</Badge>
-                    <Badge variant={statusVariant} dot={event.status === 'Upcoming'}>
+                    <Badge
+                      variant={statusVariant}
+                      dot={event.status === 'Upcoming' || event.status === 'Ongoing'}
+                    >
                       {event.status}
                     </Badge>
                   </div>

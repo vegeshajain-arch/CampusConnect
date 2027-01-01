@@ -84,6 +84,7 @@ export default function ManageEventsPage() {
         tabs={[
           { id: 'all', label: 'All Events' },
           { id: 'Upcoming', label: 'Upcoming' },
+          { id: 'Ongoing', label: 'Ongoing' },
           { id: 'Completed', label: 'Completed' },
           { id: 'Cancelled', label: 'Cancelled' },
         ]}
@@ -137,6 +138,8 @@ export default function ManageEventsPage() {
                   const statusVariant =
                     event.status === 'Upcoming'
                       ? 'success'
+                      : event.status === 'Ongoing'
+                      ? 'warning'
                       : event.status === 'Cancelled'
                       ? 'danger'
                       : 'neutral';
@@ -166,7 +169,10 @@ export default function ManageEventsPage() {
                         {event.registeredCount} / {event.maxParticipants}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <Badge variant={statusVariant} dot={event.status === 'Upcoming'}>
+                        <Badge
+                          variant={statusVariant}
+                          dot={event.status === 'Upcoming' || event.status === 'Ongoing'}
+                        >
                           {event.status}
                         </Badge>
                       </td>

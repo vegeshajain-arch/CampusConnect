@@ -35,7 +35,13 @@ export default function EventCard({ event, to }) {
   } = event;
 
   const statusVariant =
-    status === 'Upcoming' ? 'success' : status === 'Cancelled' ? 'danger' : 'neutral';
+    status === 'Upcoming'
+      ? 'success'
+      : status === 'Ongoing'
+      ? 'warning'
+      : status === 'Cancelled'
+      ? 'danger'
+      : 'neutral';
   const linkTo = to || `/student/events/${_id}`;
   const { day, month } = formatDayMonth(eventDate);
   const fillPercent =
@@ -85,7 +91,7 @@ export default function EventCard({ event, to }) {
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             {category && <Badge variant="brand">{category}</Badge>}
-            <Badge variant={statusVariant} dot={status === 'Upcoming'}>
+            <Badge variant={statusVariant} dot={status === 'Upcoming' || status === 'Ongoing'}>
               {status}
             </Badge>
           </div>

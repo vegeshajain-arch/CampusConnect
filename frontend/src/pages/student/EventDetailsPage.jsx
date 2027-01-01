@@ -108,7 +108,13 @@ export default function EventDetailsPage() {
   }
 
   const statusVariant =
-    event.status === 'Upcoming' ? 'success' : event.status === 'Cancelled' ? 'danger' : 'neutral';
+    event.status === 'Upcoming'
+      ? 'success'
+      : event.status === 'Ongoing'
+      ? 'warning'
+      : event.status === 'Cancelled'
+      ? 'danger'
+      : 'neutral';
   const fillPercent = Math.min(
     100,
     event.maxParticipants > 0
@@ -178,7 +184,10 @@ export default function EventDetailsPage() {
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <Badge variant="brand">{event.category}</Badge>
-                <Badge variant={statusVariant} dot={event.status === 'Upcoming'}>
+                <Badge
+                  variant={statusVariant}
+                  dot={event.status === 'Upcoming' || event.status === 'Ongoing'}
+                >
                   {event.status}
                 </Badge>
                 {event.isRegistered && (
@@ -298,6 +307,8 @@ export default function EventDetailsPage() {
                   ? 'Event Cancelled'
                   : event.status === 'Completed'
                   ? 'Event Completed'
+                  : event.status === 'Ongoing'
+                  ? 'Event In Progress'
                   : event.deadlinePassed
                   ? 'Registration Closed'
                   : event.isFull

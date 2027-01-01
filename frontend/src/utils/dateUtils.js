@@ -16,6 +16,10 @@ export const toDateInputValue = (value) => {
   return date.toISOString().slice(0, 10);
 };
 
+export const getTodayInputValue = () => {
+  return new Date().toISOString().slice(0, 10);
+};
+
 export const isDeadlineSoon = (value, daysThreshold = 7) => {
   if (!value) return false;
   const date = new Date(value);

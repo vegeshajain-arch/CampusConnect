@@ -12,6 +12,7 @@ import {
   validateOpportunityQuery,
 } from '../utils/opportunityValidators.js';
 import { isDeadlineExpired, markExpiredOpportunities } from '../services/expiryService.js';
+import { computeEventStatus } from '../utils/eventStatus.js';
 
 const formatOpportunity = (doc, bookmarkedSet = null) => {
   const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
@@ -352,11 +353,9 @@ export const getStudentDashboardData = asyncHandler(async (req, res) => {
     recentOpportunities,
     upcomingDeadlines,
     categoryAgg,
-    upcomingEventsCount,
+    allNonCancelledEvents,
     registeredEventsCount,
-    upcomingEvents,
     latestAnnouncements,
-    campusWorkshopsCount,
   ] = await Promise.all([
     Opportunity.countDocuments(activeFilter),
     Bookmark.find({ user: req.user._id }).select('opportunity').lean(),
@@ -366,16 +365,20 @@ export const getStudentDashboardData = asyncHandler(async (req, res) => {
       { $match: activeFilter },
       { $group: { _id: '$category', count: { $sum: 1 } } },
     ]),
-    Event.countDocuments({ status: 'Upcoming' }),
+    Event.find({ status: { $ne: 'Cancelled' } }).sort({ eventDate: 1 }).lean(),
     EventRegistration.countDocuments({ student: req.user._id, registrationStatus: 'Registered' }),
-    Event.find({ status: 'Upcoming' }).sort({ eventDate: 1 }).limit(3).lean(),
     Announcement.find({ expiryDate: { $gte: now } }).sort({ createdAt: -1 }).limit(4).lean(),
-    Event.countDocuments({
-      category: 'Workshop',
-      status: 'Upcoming',
-      registrationDeadline: { $gte: now },
-    }),
   ]);
+
+  const upcomingAll = allNonCancelledEvents
+    .map((ev) => ({ ...ev, status: computeEventStatus(ev, now) }))
+    .filter((ev) => ev.status === 'Upcoming');
+
+  const upcomingEventsCount = upcomingAll.length;
+  const upcomingEvents = upcomingAll.slice(0, 3);
+  const campusWorkshopsCount = upcomingAll.filter(
+    (ev) => ev.category === 'Workshop' && new Date(ev.registrationDeadline).getTime() >= now.getTime()
+  ).length;
 
   const validBookmarkIds = studentBookmarks.map((b) => b.opportunity);
   const existingBookmarkedOpportunities =
@@ -432,7 +435,7 @@ export const getAdminDashboardStats = asyncHandler(async (_req, res) => {
     categoryAgg,
     recentOpportunities,
     totalEvents,
-    upcomingEvents,
+    nonCancelledEventsForAdmin,
     totalRegistrations,
     totalAnnouncements,
     activeAnnouncements,
@@ -462,11 +465,15 @@ export const getAdminDashboardStats = asyncHandler(async (_req, res) => {
     ]),
     Opportunity.find({}).sort({ createdAt: -1 }).limit(5).lean(),
     Event.countDocuments({}),
-    Event.countDocuments({ status: 'Upcoming' }),
+    Event.find({ status: { $ne: 'Cancelled' } }).select('status eventDate startTime endTime').lean(),
     EventRegistration.countDocuments({ registrationStatus: 'Registered' }),
     Announcement.countDocuments({}),
     Announcement.countDocuments({ expiryDate: { $gte: now } }),
   ]);
+
+  const upcomingEvents = nonCancelledEventsForAdmin.filter(
+    (ev) => computeEventStatus(ev, now) === 'Upcoming'
+  ).length;
 
   const categoryMap = new Map(categoryAgg.map((entry) => [entry._id, entry]));
   const categoryDistribution = OPPORTUNITY_CATEGORIES.map((category) => {

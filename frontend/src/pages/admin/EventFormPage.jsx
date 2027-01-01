@@ -18,7 +18,7 @@ import { Input, Select, Textarea } from '../../components/common/FormField';
 import eventService from '../../services/eventService';
 import { getErrorMessage } from '../../services/api';
 import { EVENT_CATEGORIES, EVENT_STATUSES } from '../../utils/constants';
-import { toDateInputValue } from '../../utils/dateUtils';
+import { getTodayInputValue, toDateInputValue } from '../../utils/dateUtils';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -47,6 +47,8 @@ export default function EventFormPage() {
   const isEditing = Boolean(id);
 
   const [formData, setFormData] = useState(EMPTY_FORM);
+  const [originalEventDate, setOriginalEventDate] = useState('');
+  const todayInputValue = getTodayInputValue();
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [uploadConfigured, setUploadConfigured] = useState(true);
@@ -73,6 +75,8 @@ export default function EventFormPage() {
       try {
         const response = await eventService.getById(id);
         const event = response.event;
+        const loadedDate = toDateInputValue(event.eventDate);
+        setOriginalEventDate(loadedDate);
         setFormData({
           title: event.title || '',
           description: event.description || '',
@@ -81,7 +85,7 @@ export default function EventFormPage() {
           imagePublicId: event.imagePublicId || '',
           imageMeta: event.imageMeta || null,
           venue: event.venue || '',
-          eventDate: toDateInputValue(event.eventDate),
+          eventDate: loadedDate,
           startTime: event.startTime || '10:00',
           endTime: event.endTime || '12:00',
           registrationDeadline: toDateInputValue(event.registrationDeadline),
@@ -421,6 +425,7 @@ export default function EventFormPage() {
               label="Event Date"
               name="eventDate"
               type="date"
+              min={!isEditing || formData.eventDate !== originalEventDate ? todayInputValue : undefined}
               value={formData.eventDate}
               onChange={handleChange('eventDate')}
               required

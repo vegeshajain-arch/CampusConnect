@@ -4,10 +4,14 @@ import {
   ANNOUNCEMENT_PRIORITIES,
 } from '../models/Announcement.js';
 import { isValidHttpUrl } from './opportunityValidators.js';
+import { isPastEventDate, toEventDateKey } from './eventStatus.js';
 
 const normalizeString = (value) => (typeof value === 'string' ? value.trim() : '');
 
-export const validateEventPayload = (body = {}, { isUpdate = false } = {}) => {
+export const validateEventPayload = (
+  body = {},
+  { isUpdate = false, existingEventDate = null, now = new Date() } = {}
+) => {
   const errors = [];
   const data = {};
   const shouldCheck = (field) => !isUpdate || body[field] !== undefined;
@@ -90,6 +94,14 @@ export const validateEventPayload = (body = {}, { isUpdate = false } = {}) => {
       errors.push('A valid event date is required.');
     } else {
       data.eventDate = parsed;
+      const dateChanged =
+        !isUpdate ||
+        !existingEventDate ||
+        toEventDateKey(parsed) !== toEventDateKey(existingEventDate);
+
+      if (dateChanged && isPastEventDate(parsed, now)) {
+        errors.push('Event date cannot be in the past.');
+      }
     }
   }
 

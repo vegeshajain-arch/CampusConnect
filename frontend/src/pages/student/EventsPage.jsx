@@ -61,6 +61,7 @@ export default function EventsPage() {
       <Tabs
         tabs={[
           { id: 'Upcoming', label: 'Upcoming Events' },
+          { id: 'Ongoing', label: 'Ongoing' },
           { id: 'Completed', label: 'Past Events' },
           { id: 'Cancelled', label: 'Cancelled' },
         ]}

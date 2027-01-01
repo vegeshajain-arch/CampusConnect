@@ -11,7 +11,7 @@ export const EVENT_CATEGORIES = [
   'Other',
 ];
 
-export const EVENT_STATUSES = ['Upcoming', 'Completed', 'Cancelled'];
+export const EVENT_STATUSES = ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'];
 
 const isValidOptionalHttpUrl = (value) => {
   if (!value) return true;
@@ -113,7 +113,7 @@ const eventSchema = new mongoose.Schema(
       type: String,
       enum: {
         values: EVENT_STATUSES,
-        message: 'Status must be Upcoming, Completed, or Cancelled',
+        message: 'Status must be Upcoming, Ongoing, Completed, or Cancelled',
       },
       default: 'Upcoming',
     },

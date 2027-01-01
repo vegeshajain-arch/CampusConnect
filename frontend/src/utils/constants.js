@@ -21,7 +21,14 @@ export const EVENT_CATEGORIES = [
   'Other',
 ];
 
-export const EVENT_STATUSES = ['Upcoming', 'Completed', 'Cancelled'];
+export const EVENT_STATUSES = ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'];
+
+export const EVENT_STATUS_BADGE_MAP = {
+  Upcoming: 'success',
+  Ongoing: 'warning',
+  Completed: 'neutral',
+  Cancelled: 'danger',
+};
 
 export const ANNOUNCEMENT_CATEGORIES = [
   'General',

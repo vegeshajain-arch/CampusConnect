@@ -4,24 +4,27 @@ import EventRegistration from '../models/EventRegistration.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { escapeRegex } from '../utils/opportunityValidators.js';
 import { validateEventPayload } from '../utils/eventValidators.js';
+import { computeEventStatus } from '../utils/eventStatus.js';
 import {
   deleteEventImage,
   isCloudinaryConfigured,
   uploadEventImage,
 } from '../services/cloudinaryService.js';
 
-const enrichEvent = (doc, registeredCount = 0, studentRegistration = null) => {
+const enrichEvent = (doc, registeredCount = 0, studentRegistration = null, now = new Date()) => {
   const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
   delete obj.__v;
 
-  const deadlinePassed = new Date(obj.registrationDeadline).getTime() < Date.now();
+  const computedStatus = computeEventStatus(obj, now);
+  const deadlinePassed = new Date(obj.registrationDeadline).getTime() < now.getTime();
   const isFull = registeredCount >= obj.maxParticipants;
   const spotsLeft = Math.max(0, obj.maxParticipants - registeredCount);
   const isRegistrationOpen =
-    obj.status === 'Upcoming' && !deadlinePassed && !isFull;
+    computedStatus === 'Upcoming' && !deadlinePassed && !isFull;
 
   return {
     ...obj,
+    status: computedStatus,
     registeredCount,
     spotsLeft,
     isFull,
@@ -50,7 +53,11 @@ export const listEvents = asyncHandler(async (req, res) => {
       res.status(400);
       throw new Error(`Invalid status filter. Must be one of: ${EVENT_STATUSES.join(', ')}.`);
     }
-    filter.status = statusQuery;
+    // Status is computed dynamically from eventDate/startTime/endTime below,
+    // except Cancelled which is an explicit persisted flag.
+    if (statusQuery === 'Cancelled') {
+      filter.status = 'Cancelled';
+    }
   }
 
   if (categoryQuery) {
@@ -93,16 +100,24 @@ export const listEvents = asyncHandler(async (req, res) => {
   const countMap = new Map(countAgg.map((entry) => [entry._id.toString(), entry.count]));
   const studentRegMap = new Map(studentRegs.map((reg) => [reg.event.toString(), reg]));
 
+  const now = new Date();
+  let enriched = events.map((event) =>
+    enrichEvent(
+      event,
+      countMap.get(event._id.toString()) || 0,
+      req.user.role === 'student' ? studentRegMap.get(event._id.toString()) || undefined : null,
+      now
+    )
+  );
+
+  if (statusQuery && statusQuery !== 'all') {
+    enriched = enriched.filter((event) => event.status === statusQuery);
+  }
+
   res.status(200).json({
     success: true,
-    count: events.length,
-    events: events.map((event) =>
-      enrichEvent(
-        event,
-        countMap.get(event._id.toString()) || 0,
-        req.user.role === 'student' ? studentRegMap.get(event._id.toString()) || undefined : null
-      )
-    ),
+    count: enriched.length,
+    events: enriched,
   });
 });
 
@@ -208,20 +223,28 @@ export const registerForEvent = asyncHandler(async (req, res) => {
     throw new Error('Invalid event identifier.');
   }
 
-  const event = await Event.findById(id).select('status registrationDeadline maxParticipants registeredCount');
+  const event = await Event.findById(id).select(
+    'status eventDate startTime endTime registrationDeadline maxParticipants registeredCount'
+  );
   if (!event) {
     res.status(404);
     throw new Error('Event not found.');
   }
 
-  if (event.status === 'Cancelled') {
+  const effectiveStatus = computeEventStatus(event);
+  if (effectiveStatus === 'Cancelled') {
     res.status(400);
     throw new Error('Registration is unavailable because this event has been cancelled.');
   }
 
-  if (event.status === 'Completed') {
+  if (effectiveStatus === 'Completed') {
     res.status(400);
     throw new Error('Registration is closed because this event has already completed.');
+  }
+
+  if (effectiveStatus === 'Ongoing') {
+    res.status(400);
+    throw new Error('Registration is closed because this event is currently ongoing.');
   }
 
   if (new Date(event.registrationDeadline).getTime() < Date.now()) {
@@ -426,7 +449,10 @@ export const updateEvent = asyncHandler(async (req, res) => {
     throw new Error('Event not found.');
   }
 
-  const { isValid, errors, data } = validateEventPayload(req.body, { isUpdate: true });
+  const { isValid, errors, data } = validateEventPayload(req.body, {
+    isUpdate: true,
+    existingEventDate: event.eventDate,
+  });
   if (!isValid) {
     res.status(400);
     throw new Error(errors.join(' '));
