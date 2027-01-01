@@ -36,6 +36,12 @@ export const protect = asyncHandler(async (req, res, next) => {
     throw new Error('Account no longer exists.');
   }
 
+  // Reject stale tokens if the account's database role changed since token issuance
+  if (decoded.role && decoded.role !== user.role) {
+    res.status(401);
+    throw new Error('Session role has changed. Please sign in again.');
+  }
+
   req.user = user;
   next();
 });

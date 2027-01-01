@@ -3,6 +3,20 @@ import axios from 'axios';
 export const TOKEN_STORAGE_KEY = 'campusconnect_token';
 export const UNAUTHORIZED_EVENT = 'campusconnect:unauthorized';
 
+export const getStoredToken = () => localStorage.getItem(TOKEN_STORAGE_KEY);
+
+export const setStoredToken = (token) => {
+  if (typeof token === 'string' && token.trim()) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+};
+
+export const clearStoredToken = () => {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+};
+
 const resolveApiBaseUrl = () => {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
   if (configured) {
@@ -29,9 +43,11 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  const token = getStoredToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else if (config.headers?.Authorization) {
+    delete config.headers.Authorization;
   }
   return config;
 });
@@ -45,7 +61,12 @@ api.interceptors.response.use(
       requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
 
     if (status === 401 && !isAuthAttempt) {
-      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+      // Only invalidate the session if the failing request used the current stored token
+      const sentAuthHeader = error?.config?.headers?.Authorization || '';
+      const currentToken = getStoredToken();
+      if (!currentToken || sentAuthHeader === `Bearer ${currentToken}`) {
+        window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+      }
     }
     return Promise.reject(error);
   }
